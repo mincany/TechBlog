@@ -1,0 +1,51 @@
+---
+import PageLayout from "@layouts/PageLayout.astro";
+import Container from "@components/Container.astro";
+import BackToPrev from "@components/BackToPrev.astro";
+import { DOCS, RAW_DIR, renderDoc } from "@lib/gridarena";
+
+export function getStaticPaths() {
+  return DOCS.map((doc) => ({ params: { slug: doc.slug }, props: { doc } }));
+}
+
+const { doc } = Astro.props;
+const { html, title } = await renderDoc(doc.file);
+---
+
+<PageLayout title={`GridArena: ${title}`} description={`GridArena design, ${doc.label}. ${doc.blurb}`}>
+  <Container>
+    <div class="animate">
+      <BackToPrev href="/gridarena">
+        Back to GridArena
+      </BackToPrev>
+    </div>
+    <p class="animate text-sm my-6">
+      A design only. Nothing is built yet. Raw file:
+      <a href={`${RAW_DIR}${doc.file}`}><code>{`${RAW_DIR}${doc.file}`}</code></a>
+    </p>
+    <article class="animate ga-doc" set:html={html} />
+  </Container>
+</PageLayout>
+
+<style is:global>
+  /* Wide tables scroll sideways inside the page column. */
+  .ga-doc table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .ga-doc :not(pre) > code,
+  .ga-doc td,
+  .ga-doc th,
+  .ga-doc p,
+  .ga-doc li {
+    overflow-wrap: anywhere;
+  }
+  /* The design text names a tag in a table cell. The browser takes it as an element and hides it, so show the tag name. */
+  .ga-doc gridarena-data::before {
+    content: "<gridarena-data>";
+  }
+  .ga-doc gridarena-data::after {
+    content: "</gridarena-data>";
+  }
+</style>

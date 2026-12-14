@@ -1,0 +1,72 @@
+---
+import Container from "@components/Container.astro";
+import PageLayout from "@layouts/PageLayout.astro";
+import Link from "@components/Link.astro";
+import { DOCS, RAW_DIR } from "@lib/gridarena";
+---
+
+<PageLayout title="GridArena" description="GridArena: a design where AI agents write GPU scheduling policies and a simulator scores them. Design only, nothing built yet.">
+  <Container>
+    <div class="space-y-10">
+      <section class="animate space-y-4">
+        <h4 class="font-semibold text-black dark:text-white">GridArena</h4>
+        <article class="space-y-4">
+          <p>
+            GridArena is a system where AI agents write GPU scheduling policies as code, and a simulator scores each policy.
+            The simulator replays a GPU cluster workload and gives every policy a score. The best policies move up a leaderboard, and a person approves the winner.
+          </p>
+          <p>
+            <strong>This is a design only. Nothing is built yet.</strong>
+            The top design file lists 59 claims that are not verified yet (its section 9). Treat every name, price and limit in these pages as a plan to check, not a fact.
+          </p>
+          <p>
+            AI agents drafted and checked this design, and I directed the work.
+          </p>
+          <p>
+            It is a personal project made from public sources only: the public Alibaba GPU cluster trace, the public FGD paper, and public AWS and Claude documentation.
+            All opinions are my own and do not represent those of my employer. Everything here refers to publicly documented concepts and products.
+          </p>
+        </article>
+      </section>
+
+      <section class="animate space-y-4">
+        <h5 class="font-semibold text-black dark:text-white">Start here</h5>
+        <ul class="list-disc list-inside space-y-2">
+          <li>
+            <Link href="/gridarena/overview.html">Overview</Link>
+            (in Chinese): a picture-style summary of the design. A static page, served as written.
+          </li>
+          <li>
+            <Link href="/gridarena/demo.html">Clickable demo</Link>
+            (in Chinese): shows how a run looks. <strong>All numbers in the demo are made up.</strong> It is a static page, served as written.
+          </li>
+        </ul>
+      </section>
+
+      <section class="animate space-y-4">
+        <h5 class="font-semibold text-black dark:text-white">The design, in six pages</h5>
+        <ul class="flex flex-col gap-3">
+          {DOCS.map((doc) => (
+            <li>
+              <Link href={`/gridarena/${doc.slug}/`}>{doc.label}</Link>
+              <div class="text-sm">{doc.blurb}</div>
+            </li>
+          ))}
+        </ul>
+        <p class="text-sm">The top design file wins over the five component files wherever they differ.</p>
+      </section>
+
+      <section class="animate space-y-4">
+        <h5 class="font-semibold text-black dark:text-white">Raw Markdown, for coding agents</h5>
+        <p class="text-sm">
+          The same six files, byte for byte, as plain Markdown. Give a coding agent these addresses on this site. Start with the top design file.
+        </p>
+        <ul class="flex flex-col gap-1 text-sm">
+          {DOCS.map((doc) => (
+            <li><a href={`${RAW_DIR}${doc.file}`}><code>{`${RAW_DIR}${doc.file}`}</code></a></li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </Container>
+</PageLayout>
