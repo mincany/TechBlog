@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GridArena 设计总览</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f5f6f8; --card:#ffffff; --ink:#18202b; --muted:#566070; --line:#d8dde6;
+  --blue:#1c62d6; --blue-s:#e6efff; --green:#18794a; --green-s:#e2f4e9;
+  --amber:#8a5a00; --amber-s:#fff1cc; --red:#b3261e; --red-s:#fde7e5;
+  --violet:#5f3dc4; --violet-s:#ede8fb; --off:#c9d0db;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1218; --card:#161b24; --ink:#e7eaf0; --muted:#9ba6b5; --line:#2b3342;
+    --blue:#78adff; --blue-s:#15253f; --green:#62d394; --green-s:#11301f;
+    --amber:#e6b84a; --amber-s:#33290c; --red:#ff9088; --red-s:#3b1715;
+    --violet:#b9a2ff; --violet-s:#271e42; --off:#3a4353;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;overflow-wrap:anywhere}
+.wrap{max-width:980px;margin:0 auto;padding:14px}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:22px;line-height:1.3}
+h2{font-size:18px;line-height:1.35;margin:0 0 8px}
+h3{font-size:14px;margin:14px 0 6px}
+h4{font-size:13.5px;margin:10px 0 4px}
+a{color:var(--blue)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;color:inherit}
+.kicker{font-size:12.5px;color:var(--muted)}
+.card{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+.lead{font-size:16.5px;font-weight:700;margin:4px 0 10px}
+.cap{font-size:13.5px;color:var(--muted);margin-top:8px}
+.plain{margin:6px 0 0;padding-left:20px;font-size:13.5px}
+.plain li{margin:3px 0}
+.tw{overflow-x:auto;max-width:100%}
+
+/* table of contents */
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.toc a{font-size:12.5px;text-decoration:none;background:var(--card);color:var(--blue);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+
+/* marks */
+.mk{display:inline-block;font-size:11px;font-style:normal;font-weight:400;line-height:1.5;border-radius:5px;padding:0 5px;background:var(--amber-s);color:var(--amber);vertical-align:middle}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;vertical-align:middle}
+.pill.mvp{background:var(--green-s);color:var(--green)}
+.pill.later{background:var(--off);color:var(--ink)}
+.pill.dep{background:var(--amber-s);color:var(--amber)}
+.pill.ok{background:var(--green-s);color:var(--green)}
+.pill.bad{background:var(--red-s);color:var(--red)}
+
+/* who chips */
+.who{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:0 7px;white-space:nowrap}
+.who.ai{background:var(--violet-s);color:var(--violet)}
+.who.code{background:var(--blue-s);color:var(--blue)}
+.who.you{background:var(--amber-s);color:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12.5px;color:var(--muted);margin:6px 0 10px}
+
+/* flow chips */
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.flow .p{border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700}
+.flow .p.ai{background:var(--violet-s);color:var(--violet)}
+.flow .p.code{background:var(--blue-s);color:var(--blue)}
+.flow .p.you{background:var(--amber-s);color:var(--amber)}
+.flow .a{color:var(--muted)}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.tile{border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--bg);color:var(--ink)}
+.tile b{display:block;font-size:19px;line-height:1.25;color:var(--blue)}
+.tile span{font-size:12.5px;color:var(--muted)}
+
+/* system picture */
+.sys{border:2px dashed var(--amber);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
+.sys-h{font-size:12.5px;font-weight:700;color:var(--amber);margin-bottom:8px}
+.node{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:9px;padding:8px 9px;background:var(--card);color:var(--ink)}
+.node b{display:block;font-size:14px;line-height:1.3}
+.node span{display:block;font-size:12px;color:var(--muted)}
+.node.n01{border-left-color:var(--red)}
+.node.n02{border-left-color:var(--violet)}
+.node.n03{border-left-color:var(--blue)}
+.node.n04{border-left-color:var(--green)}
+.node.you{border-left-color:var(--amber);background:var(--amber-s);color:var(--amber)}
+.node.you span{color:var(--amber)}
+.wire{text-align:center;font-size:12px;color:var(--muted);padding:5px 0;line-height:1.35}
+.wire b{color:var(--ink);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.store{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.store span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--card);color:var(--ink)}
+
+/* rows: label + text */
+.row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.row:last-child{border-bottom:0}
+@media (min-width:700px){.row{grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);gap:14px}}
+.row>b{font-size:13.5px}
+
+/* run steps */
+.steps{display:grid;gap:6px}
+.step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--card);color:var(--ink)}
+.step .no{width:26px;height:26px;border-radius:50%;background:var(--blue-s);color:var(--blue);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.step b{font-size:13.5px}
+.step p{font-size:12.5px;color:var(--muted)}
+.loopbox{border:2px solid var(--violet);border-radius:11px;padding:8px;background:var(--bg);color:var(--ink)}
+.loopbox>.lh{font-size:12.5px;font-weight:700;color:var(--violet);margin-bottom:6px}
+.off{opacity:.75;border-style:dashed}
+
+/* details */
+details{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;margin:0 0 10px}
+summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-radius:12px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:6px;color:var(--blue);flex:0 0 auto;line-height:1}
+details[open]>summary::before{content:"\2212"}
+summary .hint{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:auto}
+.dbody{padding:0 14px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--bg);color:var(--ink)}
+
+/* bars */
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.bar i{display:block;height:100%}
+.bar .b1{background:var(--blue)}
+.bar .b2{background:var(--amber)}
+.bar .b3{background:var(--violet)}
+.bar .b4{background:var(--red)}
+.bar .b5{background:var(--green)}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.key .b1{background:var(--blue)}.key .b2{background:var(--amber)}.key .b3{background:var(--violet)}.key .b4{background:var(--red)}.key .b5{background:var(--green)}.key .b0{background:var(--bg);border:1px solid var(--line)}
+
+/* stages */
+.stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (min-width:760px){.stages{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stage{border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:9px;padding:9px;background:var(--bg);color:var(--ink)}
+.stage.s2{border-top-color:var(--amber)}.stage.s3{border-top-color:var(--violet)}.stage.s4{border-top-color:var(--red)}
+.stage b{display:block;font-size:20px;line-height:1.2}
+.stage em{display:block;font-style:normal;font-weight:700;font-size:13px}
+.stage span{display:block;font-size:12px;color:var(--muted)}
+
+/* check timeline */
+.chk{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:9px;padding:9px 10px;margin:0 0 8px;background:var(--bg);color:var(--ink)}
+.chk h4{margin:0 0 4px;font-size:14px}
+.chk .nums{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.chk .nums span{font-size:12.5px;border-radius:6px;padding:0 7px;background:var(--blue-s);color:var(--blue);font-weight:700}
+.chk p{font-size:13px}
+.chk p.why{color:var(--muted)}
+
+/* simple table */
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:13px}
+th{font-size:12.5px;color:var(--muted)}
+pre{margin:8px 0 0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="kicker">设计总览 · 2026-12-14 · 给你自己读，读完再交给 Claude Code</p>
+  <h1>GridArena 设计：要建的是什么</h1>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <a href="#s1">1 总数</a><a href="#s2">2 全图</a><a href="#s3">3 一次 run</a><a href="#s4">4 五个组件</a><a href="#s5">5 构建计划</a><a href="#s6">6 月成本</a><a href="#s7">7 怎么查的</a><a href="#s8">8 还没验证</a><a href="#s9">9 交给 Claude Code</a>
+</nav>
+
+<section id="s1" class="card">
+<h2>1 · 一句话和总数</h2>
+<p class="lead">GridArena：AI agent 写 GPU 调度策略，模拟器打分，你批准冠军。</p>
+<div class="flow">
+  <span class="p you">你给场景和目标</span><span class="a">→</span>
+  <span class="p ai">AI 写策略</span><span class="a">→</span>
+  <span class="p code">模拟器打分</span><span class="a">→</span>
+  <span class="p code">排行榜</span><span class="a">→</span>
+  <span class="p you">你批准冠军</span>
+</div>
+
+<h3>设计里装了什么</h3>
+<div class="tiles">
+  <div class="tile"><b>5 + 1</b><span>5 个组件文件 <code>01</code>–<code>05</code>，1 个顶层文件 <code>DESIGN.md</code></span></div>
+  <div class="tile"><b>C1–C11</b><span>CONTRACT v1，最终合同</span></div>
+  <div class="tile"><b>F1–F11</b><span>11 个最终数据形状</span></div>
+  <div class="tile"><b>74 / 74</b><span>NEEDS 行 / 已对上 <i class="mk">自报</i></span></div>
+  <div class="tile"><b>55 / 55</b><span>冲突 / 已裁定</span></div>
+  <div class="tile"><b>29</b><span>合同改动提案：13 收 · 5 以后做 · 6 改了再收 · 5 拒</span></div>
+  <div class="tile"><b>100</b><span>覆盖行：组件文件哪句过期了</span></div>
+  <div class="tile"><b>111</b><span>构建任务：87 MVP + 24 以后</span></div>
+  <div class="tile"><b>50</b><span>IAM 权限行，10 个角色</span></div>
+  <div class="tile"><b>59</b><span>UNVERIFIED 行：还没查证的事实</span></div>
+</div>
+<p class="cap">数字来自 <code>DESIGN.md</code> 文件头和 <code>fix-notes.md</code>。NEEDS 是一个组件向别人要的东西。冲突是两个文件对同一个东西说法不同。每个冲突都有一条裁定。</p>
+<p class="cap">74 行 NEEDS 里，25 行原样对上，49 行靠冲突表裁定。“25 行原样对上”没有第二个人数过 <i class="mk">未复核</i>。其余的数，最后审查和修改记录各重数过一次（见第 7 节）。</p>
+</section>
+
+<section id="s2" class="card">
+<h2>2 · 整个系统一张图</h2>
+<div class="sys">
+  <div class="sys-h">05 基础设施 <code>infra/</code>：CDK · IAM · CI · 预算闸 · 下面每个框都由它建</div>
+  <div class="node you"><b>你（浏览器）</b><span>传场景 · 开 run · 批准</span></div>
+  <div class="wire">↓ HTTP + Cognito 登录</div>
+  <div class="node n04"><b>04 网页应用 <code>api/</code> + <code>web/</code></b><span>API · 4 张表 · 8 个工具的入口 · React 页面</span></div>
+  <div class="wire">↓ <b>RunStartEvent</b> (F3)　↓ <b>ApprovalDecision</b></div>
+  <div class="node n03"><b>03 搜索循环 <code>orchestrator/</code></b><span>一代一代跑 · 预算停 · 等批准 · 取消</span></div>
+  <div class="two">
+    <div>
+      <div class="wire">↓ <b>ProposeRequest</b> (F8)<br>↑ CandidateDraft × K</div>
+      <div class="node n02"><b>02 Agents <code>agents/</code></b><span>Planner · Coder × K · Critic</span></div>
+      <div class="wire">↑ 8 个工具，回到 04<br>经 Gateway <b>gridarena</b> + Cedar</div>
+    </div>
+    <div>
+      <div class="wire">↓ <b>SandboxEnvelope</b> (F4)<br>↑ SimResult + job_metrics.csv</div>
+      <div class="node n01"><b>01 裁判 <code>sim/</code></b><span>模拟器 · 分数 · 排名 · 在沙箱 sim_microvm 里跑</span></div>
+      <div class="wire">不联网 · 零权限</div>
+    </div>
+  </div>
+  <div class="store"><span>表 runs</span><span>表 candidates</span><span>表 ledger</span><span>表 idempotency</span><span>桶 data</span><span>桶 web</span></div>
+</div>
+
+<h3>组件之间传什么</h3>
+<div class="tw"><table>
+<tr><th>从 → 到</th><th>传的东西</th><th>一句话</th></tr>
+<tr><td>你 → 04</td><td>4 个场景文件；开 run；批准</td><td>全在网页上做。</td></tr>
+<tr><td>04 → 03</td><td><code>RunStartEvent</code> (F3)，<code>ApprovalDecision</code></td><td>api 启动一次 run。之后把你的决定送进去。</td></tr>
+<tr><td>03 → 02</td><td><code>ProposeRequest</code> (F8) → 最多 K 份 <code>CandidateDraft</code></td><td>循环叫 agent 出一批策略。</td></tr>
+<tr><td>02 → 04</td><td>8 个工具，每次带 <code>ToolCtx</code> (F7)</td><td>agent 只能经工具读写。Cedar 管谁能用哪个。</td></tr>
+<tr><td>03 → 01</td><td><code>SandboxEnvelope</code> (F4) → <code>SimResult</code></td><td>每个候选在一个沙箱里跑一次裁判。</td></tr>
+<tr><td>02 → 表 ledger</td><td><code>tokens_in</code> · <code>tokens_out</code> · <code>usd_est</code></td><td>agent 每一步记花费。03 只读。api 建账、加预算。</td></tr>
+<tr><td>05 → 全部</td><td>资源名 · IAM · env var 名</td><td>名字以 05 为准。</td></tr>
+</table></div>
+<p class="cap">Agent 从不直接叫裁判。它们交代码，循环负责拿去打分。裁判的角色权限是 Deny <code>*</code>，因为它跑的是 AI 写的、不可信的代码。</p>
+</section>
+
+<section id="s3" class="card">
+<h2>3 · 一次 run，一步一步</h2>
+<div class="legend"><span><span class="who you">你</span> 人来做</span><span><span class="who code">代码</span> 普通代码，不用模型</span><span><span class="who ai">AI</span> agent，用模型</span></div>
+<div class="steps">
+  <div class="step"><div class="no">1</div><div><b>上传场景</b> <span class="who you">你</span><p><code>scenario.json</code> + 3 个 slice 文件：search · smoke · holdout</p></div></div>
+  <div class="step"><div class="no">2</div><div><b>检查并存好</b> <span class="who code">代码 · api</span><p><code>validate_scenario</code> · <code>validate_slice</code> · 发 <code>scn_</code> id</p></div></div>
+  <div class="step"><div class="no">3</div><div><b>开 run</b> <span class="who you">你</span><p>generations 1–5 · k 1–6 · 预算默认 $3，最多 $20</p></div></div>
+  <div class="step"><div class="no">4</div><div><b>启动</b> <span class="who code">代码 · api</span><p>写 RunItem <code>queued</code> · 建 ledger · 启动 durable execution，名字 = <code>run_id</code></p></div></div>
+
+  <div class="loopbox">
+    <div class="lh">↻ 每一代重复（generations 次，每代 K 个候选）</div>
+    <div class="steps">
+      <div class="step"><div class="no">5</div><div><b>check_cancel</b> <span class="who code">代码 · 03</span><p>你点过取消吗</p></div></div>
+      <div class="step"><div class="no">6</div><div><b>budget_check</b> <span class="who code">代码 · 03</span><p><code>usd_est &gt;= budget_usd</code> → 停下等你</p></div></div>
+      <div class="step"><div class="no">7</div><div><b>propose</b> <span class="who ai">AI · Planner + K 个 Coder</span><p>Planner 出 K 个想法 · Coder 并行写策略 · 每候选最多 3 次 <code>submit_policy</code>、1 次 <code>smoke_sim</code></p></div></div>
+      <div class="step"><div class="no">8</div><div><b>register</b> <span class="who code">代码 · 03</span><p>建 CandidateItem · <code>validate_policy</code> · 过 → <code>queued</code>，不过 → <code>static_rejected</code></p></div></div>
+      <div class="step"><div class="no">9</div><div><b>sim</b> <span class="who code">代码 · 03 叫 01</span><p>每个候选进一个沙箱，跑 search slice · 上限 120 s · 结果 <code>valid</code> | <code>invalid</code> | <code>timeout</code> | <code>error</code></p></div></div>
+      <div class="step off"><div class="no">10</div><div><b>critique</b> <span class="who ai">AI · Critic</span> <span class="pill later">MVP 里关着</span><p>写 CriticReport · 只在 <code>CRITIQUE_ENABLED=1</code> 时跑</p></div></div>
+    </div>
+  </div>
+
+  <div class="step"><div class="no">11</div><div><b>holdout 复赛</b> <span class="who code">代码 · 03 叫 01</span><p>按 search 分数排名 · 前 min(3, 合格数) 名在 holdout slice 上再打一次分</p></div></div>
+  <div class="step"><div class="no">12</div><div><b>提名冠军</b> <span class="who code">代码 · 03</span><p>holdout 第 1 名且 <code>valid</code> → run 变 <code>waiting_approval</code> · 最多等 7 天</p></div></div>
+  <div class="step"><div class="no">13</div><div><b>你决定</b> <span class="who you">你</span><p>approve | reject | cancel</p></div></div>
+  <div class="step"><div class="no">14</div><div><b>收尾</b> <span class="who code">代码 · 03</span><p>写 <code>champion_id</code> · run = <code>succeeded</code></p></div></div>
+</div>
+<p class="cap">AI 只在第 7 步和第 10 步出现。其他全是普通代码。你只做 3 件事：传场景、开 run、批准。</p>
+<p class="cap">holdout 是一份 AI 永远看不到的考卷。没有任何工具会返回 holdout 的数据。这样冠军不是靠背答案赢的。</p>
+<p class="cap">每次叫 agent、每次沙箱运行都是一个 durable step。中途崩了重跑，做过的步骤直接拿存档，不会重复花钱。如果 holdout 上没有合格结果，run 直接 <code>succeeded</code>，没有冠军，也不等你。</p>
+</section>
+
+<section id="s4">
+<h2 style="margin:16px 2px 8px">4 · 五个组件，点开看</h2>
+<details>
+<summary><span>01 裁判 Judge · <code>sim/</code></span><span class="hint">模拟器 · 分数 · 排名</span></summary>
+<div class="dbody">
+  <div class="row"><b>它管什么</b><div>
+    <div class="chips"><span>模拟器</span><span>策略 SDK → <code>sim/sdk.md</code></span><span>Scenario · Slice · SimJob · SimResult</span><span><code>job_metrics.csv</code></span><span>ingest：公开 trace → 场景</span><span>3 个 baseline：FIFO · Best-Fit · FGD</span><span>sim server</span></div>
+    <p class="cap">6 个纯函数给别人用：<code>validate_policy</code> · <code>validate_scenario</code> · <code>validate_slice</code> · <code>public_scenario</code> · <code>rank</code> · <code>constructed_result</code>。</p>
+    <p class="cap">7 个分数：<code>gpu_util</code> · <code>wait_p50_s</code> · <code>wait_p99_s</code> · <code>jct_mean_s</code> · <code>jain_fairness</code> · <code>frag</code> · <code>preemptions</code>。4 种违规：<code>oversubscription</code> · <code>gang_partial</code> · <code>quota_exceeded</code> · <code>starvation</code>。</p>
+  </div></div>
+  <div class="row"><b>主要决定</b><div><ul class="plain">
+    <li>一个策略 = 一段 Python 源码，最多 20480 字节，定义 <code>schedule(state) -&gt; list[Placement]</code>。</li>
+    <li>只用标准库。运行时不装任何包。Python 3.13。</li>
+    <li>slice 文件是 JSON Lines（可 gzip），3 个固定路径。逐 job 输出只有一种：<code>job_metrics.csv</code>。不用 Parquet。</li>
+    <li><code>seed</code> 0 = trace 原样。MVP 只发 0。</li>
+    <li>小样本 <code>tiny20</code>（20 个 job）当金标准：FIFO <code>gpu_util</code> 0.875，Best-Fit 0.946429 <i class="mk">AI 推算，没跑过代码</i>。</li>
+    <li>5 条有两种读法的规则钉死了（P2 · P4 · P5 · P6 · P7），每条配 1 个金标准测试。</li>
+    <li>GPU 型号放错算 <code>oversubscription</code>，不加第 5 种违规。</li>
+  </ul></div></div>
+  <div class="row"><b>AWS 部件</b><div>
+    <div class="chips"><span>自己没有</span><span>跑在 Lambda MicroVMs 沙箱 <code>sim_microvm</code> 里</span><span>1 vCPU · 2 GB</span><span>角色 Deny <code>*</code></span></div>
+    <p class="cap">同一个包也打进 <code>api</code>、<code>tools</code>、<code>orchestrator</code> 三个 Lambda。</p>
+  </div></div>
+  <div class="row"><b>向别人要什么</b><div>8 行 NEEDS。03 把输入送进沙箱、管 120 s 上限。04 的网页表单上传场景，api 发最终的 <code>scn_</code> id。05 构建沙箱镜像。</div></div>
+  <div class="row"><b>任务</b><div><code>J-01</code>–<code>J-18</code>，共 18 个，加 5 个 <code>INT-</code>。构建计划第 1–19 行全是它，不用 AWS。</div></div>
+</div>
+</details>
+<details>
+<summary><span>02 Agents · <code>agents/</code></span><span class="hint">Planner · Coder · Critic</span></summary>
+<div class="dbody">
+  <div class="row"><b>它管什么</b><div>
+    <div class="chips"><span>3 个 agent</span><span>8 个工具的输入输出形状</span><span>Cedar 规则</span><span>ProposeRequest · CandidateDraft · CriticReport</span><span>模型配置</span><span>往 ledger 记花费</span></div>
+    <div class="tw"><table>
+      <tr><th>Agent</th><th>模型 <i class="mk">未验证</i></th><th>能用的工具</th></tr>
+      <tr><td>Planner</td><td><code>claude-haiku-5-5</code></td><td><code>get_scenario</code> · <code>get_leaderboard</code> · <code>memory_search</code> · <code>memory_write</code></td></tr>
+      <tr><td>Coder × K</td><td><code>claude-sonnet-5-5</code></td><td><code>submit_policy</code> · <code>smoke_sim</code></td></tr>
+      <tr><td>Critic</td><td><code>claude-haiku-5-5</code></td><td><code>get_results</code> · <code>query_job_metrics</code></td></tr>
+    </table></div>
+  </div></div>
+  <div class="row"><b>主要决定</b><div><ul class="plain">
+    <li>模型走 Claude API，藏在 <code>MODEL_PROVIDER</code> 后面。只有两个值：<code>anthropic</code> | <code>bedrock</code>。</li>
+    <li>3 个 agent 各有自己的 Cognito 身份。Critic 不能交代码：Cedar 直接拒绝。</li>
+    <li>调用次数有上限：每候选 3 次 submit、1 次 smoke。Planner 6 次。Critic 1 次 <code>get_results</code>、4 次 <code>query_job_metrics</code>。</li>
+    <li>Agent 之间的图没有环。Agent 从不直接叫裁判。</li>
+    <li><code>propose</code> 可以少交：一个 Coder 失败，不拖累其他几个。</li>
+    <li>候选 id 不由 agent 生成。03 算好后放进 <code>candidate_ids</code> 发过来。</li>
+    <li>MVP 里 Critic 关着，两个 memory 工具返回 <code>UNAVAILABLE</code>。</li>
+    <li>本地测试不花钱：<code>FAKE_MODEL_SCRIPT</code> 换成脚本模型，<code>FAKE_GATEWAY=1</code> 换成假 Gateway。</li>
+  </ul></div></div>
+  <div class="row"><b>AWS 部件</b><div class="chips"><span>AgentCore Runtime <code>agents</code></span><span>AgentCore Gateway <code>tools_gateway</code>，1 个 target <code>gridarena</code></span><span>AgentCore Policy（Cedar）</span><span>Cognito app client × 3</span><span>Secrets Manager <code>model_api_key</code></span><span>DynamoDB <code>ledger</code>（只写计数）</span><span>AgentCore Memory <code>agent_memory</code>（以后）</span></div></div>
+  <div class="row"><b>向别人要什么</b><div>14 行 NEEDS。01 给 <code>sim/sdk.md</code>，原样贴进 Coder 的 prompt。03 给 <code>candidate_ids</code>。04 写工具的 Lambda handler。05 给 Gateway、3 个 client、env var 名。</div></div>
+  <div class="row"><b>任务</b><div><code>A1</code>–<code>A14</code>，共 14 个。<code>A1</code>–<code>A10</code> 是 MVP，<code>A11</code>–<code>A14</code>（Critic、memory、评测）以后做。</div></div>
+</div>
+</details>
+<details>
+<summary><span>03 搜索循环 · <code>orchestrator/</code></span><span class="hint">一代一代跑 · 沙箱 · 等批准</span></summary>
+<div class="dbody">
+  <div class="row"><b>它管什么</b><div>
+    <div class="chips"><span>代际循环</span><span>重试</span><span>预算停</span><span>等批准</span><span>取消</span><span>候选和 run 的状态</span><span>register 步骤</span><span>沙箱信封 F4</span><span><code>smoke_sim</code> 的 handler</span></div>
+    <p class="cap">候选状态：<code>drafted</code> → <code>static_rejected</code> | <code>queued</code> → <code>running</code> → <code>valid</code> | <code>invalid</code> | <code>timeout</code> | <code>error</code>。</p>
+    <p class="cap">run 状态：<code>queued</code> · <code>running</code> · <code>waiting_approval</code> · <code>succeeded</code> · <code>cancelled</code> · <code>failed</code> · <code>budget_stopped</code>。</p>
+  </div></div>
+  <div class="row"><b>主要决定</b><div><ul class="plain">
+    <li>一次 run = 一个 durable execution，名字就是 <code>run_id</code>。重跑时做过的步骤不再做。</li>
+    <li>候选 id 是算出来的，不是随机的：<code>derive_candidate_id(run_id, generation, index)</code>。重跑得到同一个 id。</li>
+    <li>只有 register 步骤能建候选。只有 03 能改候选状态。</li>
+    <li>三层时限套着：模拟器 100 s · sim server 110 s · 循环 120 s。smoke 是 15 · 25 · 30 s，只试 1 次。</li>
+    <li>沙箱失败最多重试 2 次。同时最多 6 个沙箱。</li>
+    <li>复赛取前 min(3, 合格数) 名。合格的不到 3 个也不卡住。</li>
+    <li>取消是一面旗：api 写 <code>cancel_requested_at</code>，03 每一步前读它，自己结束。</li>
+    <li>03 只读 ledger，从不写预算。记账出问题（<code>ledger_written: false</code>）就让 run <code>failed</code>，代码 <code>LEDGER_UNAVAILABLE</code>。</li>
+    <li>等批准最多 7 天。整个 execution 最多 8 天。</li>
+  </ul></div></div>
+  <div class="row"><b>AWS 部件</b><div class="chips"><span>Lambda durable function <code>orchestrator</code>：512 MB · 900 s · alias <code>live</code></span><span>Lambda MicroVMs 沙箱 <code>sim_microvm</code></span><span>SSM 参数 <code>sim_microvm_image_arn</code></span><span>DynamoDB <code>runs</code> · <code>candidates</code>（写）· <code>ledger</code>（读）</span><span>S3 <code>data</code>：写 <code>results/</code></span></div></div>
+  <div class="row"><b>向别人要什么</b><div>9 行 NEEDS。01 给纯函数和 sim server。02 给 <code>propose</code> 和 <code>critique</code> 两个入口。04 给表的模型和 key 生成器 <code>gridarena_store</code>，还有批准的形状。05 给镜像和角色。</div></div>
+  <div class="row"><b>任务</b><div><code>03-T1</code>–<code>03-T8</code>，共 8 个。只有 <code>03-T8</code> 以后做。批准（<code>03-T7</code>）算 MVP。</div></div>
+</div>
+</details>
+<details>
+<summary><span>04 网页应用 · <code>api/</code> + <code>web/</code></span><span class="hint">API · 存储 · 工具入口 · 页面</span></summary>
+<div class="dbody">
+  <div class="row"><b>它管什么</b><div>
+    <div class="chips"><span>HTTP API</span><span>4 张表的布局</span><span><code>data</code> 桶的布局</span><span>8 个工具里 7 个的 handler</span><span>key 和 id 生成器 <code>gridarena_store</code></span><span>React 页面</span></div>
+    <p class="cap">MVP 页面：Scenarios · Run · Leaderboard · Approvals。Candidate 页和 Pareto 图以后做。</p>
+  </div></div>
+  <div class="row"><b>主要决定</b><div><ul class="plain">
+    <li>只有 4 张表：<code>runs</code> · <code>candidates</code> · <code>ledger</code> · <code>idempotency</code>。场景的索引记录也放在 <code>runs</code> 里，不加第 5 张。</li>
+    <li>场景从网页表单上传。浏览器直接 PUT 到 <code>uploads/</code>，1 天后过期。单个 slice 最大 16777216 字节。</li>
+    <li>api 只写两种 run 状态：建的时候 <code>queued</code>，启动失败 <code>failed</code>。其他全由 03 写。</li>
+    <li>holdout 墙：没有工具返回 holdout 数据。<code>tools</code> 角色对 <code>scenarios/*/holdout/*</code> 和 <code>results/*/holdout/*</code> 是 Deny。</li>
+    <li>加预算由 api 做，写在 ledger 上，和批准在同一个事务里。</li>
+    <li>进度条在读的时候现数，不另存。</li>
+    <li>查逐 job 指标用标准库 <code>csv</code>。不用 DuckDB。</li>
+    <li>同一时间只允许 1 个 run 在跑（<code>MAX_ACTIVE_RUNS</code> 1）。</li>
+    <li>MVP 没有强制停止：<code>force: true</code> 返回 400 <code>FORCE_NOT_AVAILABLE</code>。</li>
+  </ul></div></div>
+  <div class="row"><b>AWS 部件</b><div class="chips"><span>CloudFront + S3 <code>web</code></span><span>Cognito user pool <code>users</code></span><span>API Gateway HTTP API</span><span>Lambda <code>api</code>：512 MB · 29 s</span><span>Lambda <code>tools</code>：512 MB · 60 s</span><span>DynamoDB × 4</span><span>S3 <code>data</code></span></div></div>
+  <div class="row"><b>向别人要什么</b><div>26 行 NEEDS，五个里最多。01 给检查函数和 <code>rank</code>。02 给工具的形状。03 写状态和冠军。05 建表、桶、CORS、过期规则。</div></div>
+  <div class="row"><b>任务</b><div><code>W01</code>–<code>W22</code>，共 22 个。以后做的 4 个：<code>W12</code> · <code>W13</code> · <code>W20</code> · <code>W22</code>。</div></div>
+</div>
+</details>
+<details>
+<summary><span>05 基础设施 · <code>infra/</code></span><span class="hint">CDK · IAM · CI · 预算闸</span></summary>
+<div class="dbody">
+  <div class="row"><b>它管什么</b><div>
+    <div class="chips"><span>所有资源的真名</span><span>IAM：50 行 · 10 个角色</span><span>9 个 CDK stack</span><span>CI：<code>pr.yml</code> · <code>deploy.yml</code></span><span>env var 名</span><span>构建脚本</span><span>预算闸</span></div>
+    <p class="cap">10 个角色：<code>api</code> · <code>tools</code> · <code>orchestrator</code> · <code>agents</code> · <code>tools_gateway</code> · <code>sim_microvm</code> · <code>sim_microvm_build</code> · <code>ci_deploy</code> · <code>ci_eval</code> · <code>budget_action</code>。</p>
+    <p class="cap">9 个 stack：ci · data · edge · identity · iam · agents · app · site · ops。</p>
+  </div></div>
+  <div class="row"><b>主要决定</b><div><ul class="plain">
+    <li>CDK 用 TypeScript。区域 us-west-2。MVP 只用已正式发布（GA）的服务 <i class="mk">GA 状态没查，V58</i>。</li>
+    <li>MVP 只建 dev。prod 是最后一个任务 <code>DEP-06</code>。</li>
+    <li>env var 一个值一个名：<code>TABLE_*</code> · <code>BUCKET_*</code> · <code>*_ARN</code>。其他组件跟着改。</li>
+    <li>agent 的 client secret 不存副本。启动时用 <code>DescribeUserPoolClient</code> 现读。</li>
+    <li>模型 API key 只放 Secrets Manager。不进代码，不进 CDK，不进明文 env var。</li>
+    <li>AWS 实际花费到 $100，Budgets action 自动拒绝新的 Runtime 和 MicroVM 调用。</li>
+    <li>一个 CDK 测试拦住本地假件：<code>FAKE_MODEL_SCRIPT</code> · <code>FAKE_GATEWAY</code> · <code>MODEL_API_KEY_FILE</code> · <code>AUTH_MODE=local</code> 不许出现在部署的环境里。</li>
+    <li>PR 上跑 5 个 CI job，都不用 AWS：lint · sim-golden · unit · agents-fake · cdk-diff。</li>
+  </ul></div></div>
+  <div class="row"><b>AWS 部件</b><div>
+    <div class="chips"><span>CloudFront</span><span>S3</span><span>Cognito</span><span>API Gateway HTTP API</span><span>Lambda functions</span><span>Lambda durable functions</span><span>Lambda MicroVMs</span><span>AgentCore Runtime</span><span>AgentCore Gateway + Policy（Cedar）</span><span>DynamoDB</span><span>CloudWatch</span><span>Secrets Manager</span><span>SSM Parameter Store</span><span>AWS Budgets</span></div>
+    <p class="cap">以后可选：AgentCore Memory、AgentCore Evaluations。</p>
+  </div></div>
+  <div class="row"><b>向别人要什么</b><div>17 行 NEEDS。每个组件给自己的 handler 路径和打包内容。01 给镜像目录 <code>sim/image/</code>。04 给表的规格。每个组件给自己的权限行。</div></div>
+  <div class="row"><b>任务</b><div><code>INF-01</code>–<code>INF-19</code>，共 19 个。以后做的 2 个：<code>INF-17</code> · <code>INF-19</code>。另有 6 个 <code>DEP-</code> 部署任务，要你本人动手。</div></div>
+</div>
+</details>
+<p class="cap" style="margin:0 2px 14px">五个组件之间的缝，由 24 个 <code>INT-</code> 任务补上。每个 <code>INT-</code> 任务就是一条裁定落到代码里。</p>
+</section>
+
+<section id="s5" class="card">
+<h2>5 · 构建计划：111 个任务，一条队</h2>
+<div class="bar" role="img" aria-label="四个阶段的任务数：80、7、21、3">
+  <i class="b1" style="width:72.07%"></i><i class="b2" style="width:6.31%"></i><i class="b3" style="width:18.92%"></i><i class="b4" style="width:2.70%"></i>
+</div>
+<div class="stages">
+  <div class="stage s1"><em>阶段 1 · 第 1–80 行</em><b>80</b><span>本地 · 不用 AWS</span><span class="pill mvp">MVP</span></div>
+  <div class="stage s2"><em>阶段 2 · 第 81–87 行</em><b>7</b><span>要部署 · 要你动手</span><span class="pill mvp">MVP</span></div>
+  <div class="stage s3"><em>阶段 3 · 第 88–108 行</em><b>21</b><span>本地 · 不用 AWS</span><span class="pill later">以后</span></div>
+  <div class="stage s4"><em>阶段 4 · 第 109–111 行</em><b>3</b><span>要部署 · 要你动手</span><span class="pill later">以后</span></div>
+</div>
+<p class="cap">MVP 共 87 个（80 本地 + 7 部署）。以后做 24 个（21 本地 + 3 部署）。每个任务都写了：依赖谁、动哪些文件、跑哪条命令、应该看到什么。没有任务依赖排在它后面的任务。</p>
+
+<h3>Claude Code 从哪开始</h3>
+<div class="step"><div class="no">▶</div><div><b>第 1 行 · <code>J-01</code></b><p>完成命令：<code>pytest sim/tests/test_schema.py -q</code> · 期望：passed · 不依赖任何任务</p></div></div>
+
+<h3>阶段 1 里的顺序（Claude Code 自己能做完）</h3>
+<div class="tw"><table>
+<tr><th>行</th><th>做什么</th><th>个数</th></tr>
+<tr><td>1–19</td><td>01 裁判 <code>sim/</code>：模拟器、金标准测试、ingest</td><td>19</td></tr>
+<tr><td>20–31</td><td>04 存储、API、工具 handler</td><td>12</td></tr>
+<tr><td>32–43</td><td>03 循环、沙箱、预算、批准</td><td>12</td></tr>
+<tr><td>44–55</td><td>02 agent、Cedar、假 Gateway</td><td>12</td></tr>
+<tr><td>56</td><td>合同测试：02 的工具形状对 04 的 handler</td><td>1</td></tr>
+<tr><td>57–63</td><td>04 种子数据、4 个页面、点击走通测试</td><td>7</td></tr>
+<tr><td>64–80</td><td>05 CDK stack、脚本、CI 工作流</td><td>17</td></tr>
+</table></div>
+<p class="cap">第 7 行 <code>J-06</code> 是 <code>tiny20</code> 分数第一次被机器检查。第 19 行 <code>J-14</code> 要先 clone 一个公开 trace 仓库，路径对不对还没查（V59）。</p>
+
+<h3>阶段 2：7 步都要你本人（AWS、GitHub、Claude Console 的登录）</h3>
+<div class="tw"><table>
+<tr><th>行</th><th>任务</th><th>你做什么</th><th>应该看到</th></tr>
+<tr><td>81</td><td><code>DEP-01</code></td><td>开账号：建 repo、<code>cdk bootstrap</code>、在 Claude Console 建 workspace 限额 $60、放 key</td><td>secret 版本数 <code>2</code> 或更多</td></tr>
+<tr><td>82</td><td><code>INF-16</code></td><td>push 到 <code>main</code>，等 <code>deploy.yml</code></td><td><code>smoke: all checks passed</code></td></tr>
+<tr><td>83</td><td><code>INF-18</code></td><td>预算闸演练，用 admin 凭证跑一次</td><td><code>explicitDeny</code>，然后 <code>allowed</code></td></tr>
+<tr><td>84</td><td><code>DEP-02</code></td><td>真沙箱检查</td><td><code>egress=blocked</code>，FGD 不超过 100 s</td></tr>
+<tr><td>85</td><td><code>A10</code></td><td>真 Gateway 上查 Cedar 规则</td><td><code>7 of 7 match</code></td></tr>
+<tr><td>86</td><td><code>DEP-03</code></td><td>第一次云上 run：generations 1 · k 2 · 预算 0.50</td><td><code>succeeded</code> 和一个 <code>cand_</code> id</td></tr>
+<tr><td>87</td><td><code>DEP-04</code></td><td>MVP 演示 run：generations 3 · k 4 · 预算 3.00</td><td><code>succeeded</code> 和一个 <code>cand_</code> id</td></tr>
+</table></div>
+<p class="cap">第 87 行就是 MVP 线：1 个场景，K=4，G=3，排行榜，登录开着，有预算账本，CI 里有模拟器关卡。</p>
+<p class="cap">阶段 3 排在阶段 2 后面，但它没有一个任务依赖部署。没有 AWS 的时候，Claude Code 可以先做阶段 3。阶段 4 是：评测关卡上线、Critic 和 memory 打开、prod 环境。</p>
+</section>
+
+<section id="s6" class="card">
+<h2>6 · 每月花多少钱</h2>
+<p class="cap" style="margin:0 0 10px">下面的钱数都是设计者自己估的 <i class="mk">自报</i>。没人打开过价格页。复查只把加法重算了一遍。</p>
+
+<h3>Claude API：演示月 $51.35，上限 $60</h3>
+<div class="bar" role="img" aria-label="Claude API 51.35 美元，上限 60 美元">
+  <i class="b1" style="width:53%"></i><i class="b3" style="width:2.67%"></i><i class="b5" style="width:16.67%"></i><i class="b2" style="width:13.25%"></i>
+</div>
+<div class="key">
+  <span><i class="b1"></i>20 次 run：$31.80</span>
+  <span><i class="b3"></i>上线前评测：$1.60</span>
+  <span><i class="b5"></i>开发调试：$10.00</span>
+  <span><i class="b2"></i>超支余量：$7.95</span>
+  <span><i class="b0"></i>离上限还有 $8.65</span>
+</div>
+<p class="cap">一次 run 约 $1.59（K=4，G=4）。不跑就是 $0。</p>
+
+<h3>AWS：演示月约 $16，上限 $100</h3>
+<div class="bar" role="img" aria-label="AWS 约 16 美元，开评测约 21 美元，上限 100 美元">
+  <i class="b1" style="width:16%"></i><i class="b3" style="width:5%"></i>
+</div>
+<div class="key">
+  <span><i class="b1"></i>演示月：约 $16</span>
+  <span><i class="b3"></i>开 AgentCore Evaluations：再加约 $5，共约 $21</span>
+  <span><i class="b0"></i>离上限还有约 $79</span>
+</div>
+<p class="cap">空转一个月约 $2.9（dev + prod）。MVP 只有 dev，约 $2.5。</p>
+
+<h3>三道闸</h3>
+<div class="tw"><table>
+<tr><th>闸</th><th>数</th><th>到了会怎样</th></tr>
+<tr><td>每次 run 的预算</td><td>默认 $3，最多 $20</td><td>run 停下，等你批准加钱。</td></tr>
+<tr><td>Claude workspace 限额</td><td>$60（只有 dev 时）。有 prod 后：dev $20 + prod $40</td><td>Claude 那边直接拒绝调用。</td></tr>
+<tr><td>AWS Budgets action</td><td>实际花费 $100</td><td>自动拒绝新的 Runtime 和 MicroVM 调用。</td></tr>
+</table></div>
+<p class="cap">MVP 不跑 Critic，每次 run 再省约 $0.02。</p>
+</section>
+
+<section id="s7" class="card">
+<h2>7 · 设计是怎么做出来、怎么查的</h2>
+<p class="cap" style="margin:0 0 10px">说明：本页说的设计者、检查的人、合并的人、修改的人都是 AI agent，不是真人；整个过程由人来指挥。</p>
+<p class="cap" style="margin:0 0 10px">先分开写，再查，再合并，再查，再改。每一步都由没写过上一步的人来查。</p>
+
+<div class="chk"><h4>① 五个设计者，各写一个组件</h4>
+<div class="nums"><span>01 裁判</span><span>02 Agents</span><span>03 循环</span><span>04 网页</span><span>05 基础设施</span></div>
+<p>每人只管自己那块，按同一份模板和 CONTRACT v0 写。每份都有：它管什么、它要什么、提议改合同的地方、带完成命令的任务。</p>
+<p class="why">为什么：五个人同时写，所以最后一定有对不上的地方。下一步就是专门去找它们。</p></div>
+
+<div class="chk"><h4>② 交叉检查 <code>round1-check.md</code></h4>
+<div class="nums"><span>33 个同名不同形</span><span>7 个要了但对方没有</span><span>6 个两个主人或没主人</span><span>13 对互相打架的提案</span></div>
+<p>检查的人没写过这五份。结果：有 4 份通过模板检查，<code>04-webapp.md</code> 有 1 处不合（N1 的 slice 形状和 01 对不上）。它还提醒：只“名字对上”不算对上，形状也要对。</p>
+<p class="why">为什么：不查的话，Claude Code 照 03 写一半、照 04 写一半，到接口那里才炸。</p></div>
+
+<div class="chk"><h4>③ 合并 <code>DESIGN.md</code></h4>
+<div class="nums"><span>CONTRACT v1</span><span>29 个提案各有裁定</span><span>55 个冲突各有裁定</span><span>111 个任务一条队</span></div>
+<p>合并的人按 4 条规则裁：R1 合同原主人的形状赢；R2 一个东西一个写入者；R3 循环里建的东西，重跑也安全；R4 单人 MVP 用最少的零件。又把 7 个默认裁定（D1–D7）都保留了。</p>
+<p class="why">为什么：每个冲突只有一个答案，Claude Code 不用再猜。</p></div>
+
+<div class="chk"><h4>④ 分数复查 <code>fixture-check.md</code></h4>
+<div class="nums"><span>结果：MATCH</span><span>FIFO 10 项 + Best-Fit 9 项全对</span><span>10 格分类分数全对</span></div>
+<p>另一个 AI agent 不看答案，按规则一步步推算 <code>tiny20</code>，每一步都算一遍。全部和文件一致。它还找到 8 处规则有两种读法，其中 5 处（P2 · P4 · P5 · P6 · P7）<code>tiny20</code> 分不出对错。合并时把这 5 处钉死，每处加 1 个金标准测试。</p>
+<p class="why">为什么：<code>tiny20</code> 的分数以后会变成 CI 里的测试。算错一位，错误就带进每一次构建。</p>
+<p class="cap">注意：这是 AI agent 按规则一步步推算的，没有运行代码来算。它在推算之前已经看到了文件里的部分数字。</p></div>
+
+<div class="chk"><h4>⑤ 最后审查 <code>review.md</code></h4>
+<div class="nums"><span>1 个阻断</span><span>10 个不阻断</span></div>
+<p>审查的人没写过任何一份。它重数了文件头的数，核对了 JSON 例子，重算了成本加法，查了 111 个任务的完成命令、依赖顺序，也逐行比对了 33 行冲突对照。数都对（当时冲突 54）。</p>
+<p><b>阻断那一个：</b>02 的 §16 还写着 Python 3.12，而全局裁定是 3.13，覆盖表里没有这一行。Claude Code 做 <code>A1</code> 时会照 3.12 装，或停下来问。</p>
+<p class="why">为什么：覆盖表是“旧文件哪句过期了”的唯一清单。漏一行，Claude Code 就会照旧文件写。</p></div>
+
+<div class="chk"><h4>⑥ 修改 <code>fix-notes.md</code></h4>
+<div class="nums"><span>冲突 54 → 55</span><span>UNVERIFIED 57 → 59</span><span>覆盖行 96 → 100</span><span>任务仍是 111</span></div>
+<p>阻断那条已补：覆盖表里加了 <code>§16 · Python 3.12 → 3.13</code>。9 条不阻断的也改了，例如：<code>INT-15</code> 自带测试数据；MVP 的 <code>pr.yml</code> 不放评测命令；账本写失败有了归处（X55）；GA 状态和 trace 路径记成 V58、V59。有 1 条按指示没改（阶段 3 排在阶段 2 后面，只是排版）。</p>
+<p class="why">为什么：改完只做了小替换，五个组件文件没动。每处改动都用搜索核对过新文字，数字用行号核对过。</p></div>
+</section>
+
+<section id="s8" class="card">
+<h2>8 · 还没验证的事（说清楚）</h2>
+<p class="lead">这是一份纸上的设计。没有一行代码跑过，没有一个网页被打开过。</p>
+<div class="tw"><table>
+<tr><th>没验证的</th><th>现在的状态</th><th>什么时候会知道</th></tr>
+<tr><td>59 行 UNVERIFIED（V01–V59）</td><td>每行是一个外部事实，例如 MicroVM 的 IAM 动作名、Gateway 怎么映射 Cedar、Strands 的接口名。每行写了怎么查、不对就怎么退、哪个任务来查。</td><td>做到那一行任务时</td></tr>
+<tr><td>推算出来的分数</td><td><code>tiny20</code> 的 FIFO 0.875、Best-Fit 0.946429，5 个“两种读法”的金标准值，<code>search_stats</code> 的例子值。只有 AI agent 一步步推算，没有运行过代码（V57）。</td><td>第 7 行 <code>J-06</code>、第 8 行 <code>INT-02</code> 第一次跑</td></tr>
+<tr><td>没查网页</td><td>AWS、Strands、Anthropic、Cognito、GitHub 的每个说法都照组件文件抄的。没有人打开过任何网页。</td><td>对应的 V 行任务</td></tr>
+<tr><td>服务是否正式发布</td><td>Runtime 和 Gateway 在 us-west-2 是不是 GA，文件夹里没写（V58）。</td><td><code>DEP-01</code>（第 81 行）</td></tr>
+<tr><td>trace 仓库的路径</td><td>clone 之后有没有 <code>cluster-trace-gpu-v2023/csv</code> 下的两个 CSV，没查（V59）。</td><td><code>J-14</code>（第 19 行）</td></tr>
+<tr><td>包的版本</td><td>所有版本都未定，到第一个任务时装最新的稳定版再钉死（V56）。</td><td>每个组件的第一个任务</td></tr>
+<tr><td>模型名 <code>claude-haiku-5-5</code>、<code>claude-sonnet-5-5</code></td><td>照 02 抄来的，没有对过官方模型列表。</td><td><code>A6</code>、<code>A10</code></td></tr>
+<tr><td>成本数字</td><td>设计者自估。复查只重算了加法，没对过价格页。</td><td>第一次真实 run 后看账单</td></tr>
+<tr><td>JSON 例子</td><td>没过 schema 校验器。F6 的 id 和 F4 的 base64 只是形状例子。</td><td>相关测试第一次跑</td></tr>
+<tr><td>“25 行原样对上”</td><td>没有第二个人重数。</td><td>—</td></tr>
+<tr><td>修完以后</td><td>修改的人没有把 <code>DESIGN.md</code> 从头到尾再读一遍。4 个长行（X55、V58、V59、第 41 行任务）写进去以后没被重新看过。</td><td>—</td></tr>
+<tr><td>覆盖表的旧文引用</td><td>5.3 里“旧文”的逐字引用，只抽查了几行。</td><td>—</td></tr>
+<tr><td>05 的接口索引</td><td>05 文件最后几行（I-10 之后）整合者没读。</td><td>—</td></tr>
+<tr><td>这个页面</td><td>没在浏览器里渲染过，只读回过文件。</td><td>你打开的时候</td></tr>
+</table></div>
+<p class="cap">没有一个完成命令跑过。第 87 行 <code>DEP-04</code> 之前，都不能说“这个设计能用”。</p>
+</section>
+
+<section id="s9" class="card">
+<h2>9 · 怎么交给 Claude Code</h2>
+<div class="step"><div class="no">1</div><div><b>给它整个 <code>design/</code> 文件夹</b><p>里面有 <code>DESIGN.md</code>（顶层，冲突时它赢）和五个组件文件：<code>01-judge.md</code> · <code>02-agents.md</code> · <code>03-orchestration.md</code> · <code>04-webapp.md</code> · <code>05-infra.md</code>。<code>review.md</code>、<code>fix-notes.md</code> 等检查文件不用给。</p></div></div>
+<div class="step"><div class="no">2</div><div><b>先让它读 <code>DESIGN.md</code>，按这个顺序</b><p>第 2 节（合同 CONTRACT v1）→ 第 5.1 节（最终形状 F1–F11）→ 第 6 节（目录、包、路径）→ 第 7 节（构建计划）。</p></div></div>
+<div class="step"><div class="no">3</div><div><b>从第 7 节第 1 行开始：<code>J-01</code></b><p>按表的顺序往下做。<code>depends_on</code> 没做完的任务不能开始。</p></div></div>
+<div class="step"><div class="no">4</div><div><b>规则：开组件文件前，先查 5.3</b><p>每次要用组件文件里的形状、路径、env var 名，先在 <code>DESIGN.md</code> 第 5.3 节找那个文件的覆盖行。那里写着哪句过期了、新形状是什么。</p></div></div>
+<div class="step"><div class="no">5</div><div><b>每个任务做完，跑它的完成命令</b><p>期望输出写在表里。不一样就先修，不要往下走。</p></div></div>
+<div class="step"><div class="no">6</div><div><b>到第 81 行就停</b><p>阶段 2 要你本人的 AWS、GitHub、Claude Console 登录。Claude Code 做不了。</p></div></div>
+
+<h3>可以直接贴给它的话</h3>
+<pre>请先读 design/DESIGN.md 的第 1 节，再依次读第 2、5.1、6、7 节。
+然后从第 7 节第 1 行 J-01 开始，按表的顺序做。
+用组件文件前，先在 DESIGN.md 5.3 找它的覆盖行。DESIGN.md 和组件文件冲突时，听 DESIGN.md。
+每个任务做完跑它的完成命令。遇到 UNVERIFIED 行（第 9 节），做到那个任务时再去查。
+到第 81 行 DEP-01 停下，告诉我需要我做什么。</pre>
+</section>
+
+</div>
+</body>
+</html>

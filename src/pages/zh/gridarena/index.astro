@@ -1,0 +1,72 @@
+---
+import Container from "@components/Container.astro";
+import PageLayout from "@layouts/PageLayout.astro";
+import Link from "@components/Link.astro";
+import { DOCS, RAW_DIR } from "@lib/gridarena";
+---
+
+<PageLayout title="GridArena" description="GridArena：让 AI 智能体写 GPU 调度策略、由模拟器打分的设计。只有设计，尚未实现。">
+  <Container>
+    <div class="space-y-10">
+      <section class="animate space-y-4">
+        <h4 class="font-semibold text-black dark:text-white">GridArena</h4>
+        <article class="space-y-4">
+          <p>
+            GridArena 是这样一个系统：AI 智能体把 GPU 调度策略写成代码，由模拟器给每个策略打分。
+            模拟器重放一段 GPU 集群的负载，给出分数。得分最高的策略排在榜首，最后由人来批准胜出者。
+          </p>
+          <p>
+            <strong>目前只有设计，还没有实现。</strong>
+            顶层设计文件（第 9 节）列出了 59 条尚未验证的说法。这些页面里的名称、价格和限额都只是待核对的计划，不是事实。
+          </p>
+          <p>
+            这份设计由 AI 智能体起草和检查，由我来指挥。
+          </p>
+          <p>
+            这是一个个人项目，只使用公开资料：公开的 Alibaba GPU 集群 trace、公开的 FGD 论文，以及公开的 AWS 和 Claude 文档。
+            观点仅代表我个人，不代表我的雇主；这里的一切都基于公开文档。
+          </p>
+        </article>
+      </section>
+
+      <section class="animate space-y-4">
+        <h5 class="font-semibold text-black dark:text-white">先看这两个</h5>
+        <ul class="list-disc list-inside space-y-2">
+          <li>
+            <Link href="/gridarena/overview.html">设计总览</Link>
+            （中文）：用图解方式概括整个设计。静态页面，原样提供。
+          </li>
+          <li>
+            <Link href="/gridarena/demo.html">可点击的演示</Link>
+            （中文）：展示一次运行的样子。<strong>演示里的所有数字都是编造的。</strong>静态页面，原样提供。
+          </li>
+        </ul>
+      </section>
+
+      <section class="animate space-y-4">
+        <h5 class="font-semibold text-black dark:text-white">设计正文（六页，英文）</h5>
+        <ul class="flex flex-col gap-3">
+          {DOCS.map((doc) => (
+            <li>
+              <Link href={`/zh/gridarena/${doc.slug}/`}>{doc.label}</Link>
+              <div class="text-sm">{doc.blurb}</div>
+            </li>
+          ))}
+        </ul>
+        <p class="text-sm">如果顶层设计文件和五个组件文件不一致，以顶层设计文件为准。</p>
+      </section>
+
+      <section class="animate space-y-4">
+        <h5 class="font-semibold text-black dark:text-white">原始 Markdown（给编程智能体用）</h5>
+        <p class="text-sm">
+          同样的六个文件，逐字节一致的纯 Markdown。把下面这些本站地址交给编程智能体，先读顶层设计文件。
+        </p>
+        <ul class="flex flex-col gap-1 text-sm">
+          {DOCS.map((doc) => (
+            <li><a href={`${RAW_DIR}${doc.file}`}><code>{`${RAW_DIR}${doc.file}`}</code></a></li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </Container>
+</PageLayout>

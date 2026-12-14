@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridArena 效果演示（假数据）</title>
+<style>
+:root{
+  --bg:#f6f7f9; --fg:#1b1f24; --muted:#5b6470; --card:#ffffff; --line:#d5dae1;
+  --ai:#5b3fc4; --ai-bg:#ece7fb; --code:#0b6b5c; --code-bg:#dff3ee; --human:#a04a00; --human-bg:#fdebd8;
+  --ok:#1a7a3a; --ok-bg:#e0f3e6; --bad:#b3261e; --bad-bg:#fbe4e2; --warn:#6b4e00; --warn-bg:#fff1c2;
+  --accent:#1f5fd0; --accent-fg:#ffffff; --pre-bg:#f0f2f5; --hl:#ffe9a8;
+  --tA:#8fb8f4; --tB:#f3c078; --tC:#8fd6ab; --idle:#e3e6eb; --cell-fg:#10141a; --idle-fg:#8a929c;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12151a; --fg:#e6e9ee; --muted:#a0a8b3; --card:#1b2028; --line:#343c48;
+    --ai:#c9bcff; --ai-bg:#2e2659; --code:#8fe0cf; --code-bg:#103a33; --human:#ffc48a; --human-bg:#4a2a0a;
+    --ok:#7fd99a; --ok-bg:#12381f; --bad:#ff9b94; --bad-bg:#4a1614; --warn:#ffe08a; --warn-bg:#40330a;
+    --accent:#7aa7ff; --accent-fg:#0b1220; --pre-bg:#0f1318; --hl:#5a4708;
+    --tA:#2f5fae; --tB:#9a5d0e; --tC:#23764a; --idle:#262c35; --cell-fg:#ffffff; --idle-fg:#6d7682;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+[hidden]{display:none!important}
+main{max-width:1120px;margin:0 auto;padding:12px}
+h1{font-size:1.5rem;margin:.5em 0 .2em}
+h2{font-size:1.2rem;margin:1.4em 0 .5em}
+h3{font-size:1rem;margin:0 0 .4em}
+h4{font-size:.9rem;margin:.2em 0 .4em;color:var(--muted)}
+p{margin:.3em 0}
+a{color:var(--accent)}
+.muted{color:var(--muted);font-size:.9rem}
+.banner{background:var(--warn-bg);color:var(--warn);border-bottom:1px solid var(--warn);text-align:center;padding:8px 12px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.cards3{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:800px){.cards3{grid-template-columns:1fr 1.3fr 1fr}}
+.badge{display:inline-block;padding:0 8px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap;border:1px solid currentColor}
+.b-ai{color:var(--ai);background:var(--ai-bg)}
+.b-code{color:var(--code);background:var(--code-bg)}
+.b-human{color:var(--human);background:var(--human-bg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;white-space:nowrap;vertical-align:top}
+td.wrap{white-space:normal;min-width:11em}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;background:var(--pre-bg);padding:1px 5px;border-radius:4px}
+.sw{display:inline-block;width:1em;height:1em;border-radius:3px;vertical-align:-2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+button{font:inherit}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ctl{padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;min-height:40px}
+.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-size:.85rem}
+.node{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 8px}
+.node b{display:block}
+.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.arrow{color:var(--muted)}
+.cols{display:grid;gap:12px;grid-template-columns:1fr;grid-template-areas:"event" "right" "time"}
+@media (min-width:900px){.cols{grid-template-columns:360px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"event right" "time right"}}
+.a-event{grid-area:event;border-left:5px solid var(--accent)}
+.a-right{grid-area:right;min-width:0;display:grid;gap:12px;align-content:start}
+.a-time{grid-area:time;align-self:start}
+.deny{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad);border-radius:8px;padding:6px 10px;font-weight:700;margin-top:8px}
+.timeline{list-style:none;margin:0;padding:0;font-size:.88rem}
+.timeline li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.timeline li.now{font-weight:700}
+.gen{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:10px}
+.cand{text-align:left;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;min-width:0}
+.cand span{display:block}
+.cand .id{font-weight:700}
+.cand .st{font-size:.82rem;color:var(--muted)}
+.cand.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.cand.bad{background:var(--bad-bg);border-color:var(--bad)}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;padding:0 6px;border-radius:4px}
+.tag.ok{color:var(--ok);background:var(--ok-bg)}
+.tag.bad{color:var(--bad);background:var(--bad-bg)}
+.tag.wait{color:var(--warn);background:var(--warn-bg)}
+.dgrid{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:1100px){.dgrid{grid-template-columns:1.25fr 1fr}}
+.dgrid>div{min-width:0}
+pre{margin:0;background:var(--pre-bg);border:1px solid var(--line);border-radius:8px;padding:8px;overflow-x:auto;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
+pre mark{background:var(--hl);color:inherit}
+.gpu{display:grid;grid-template-columns:auto repeat(8,1fr);gap:3px;align-items:center;max-width:340px}
+.gpu .lab{font-size:.72rem;color:var(--muted);padding-right:4px;white-space:nowrap}
+.cell{aspect-ratio:1;min-height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:var(--cell-fg)}
+.cell.idle{background:var(--idle);color:var(--idle-fg)}
+.tA{background:var(--tA)} .tB{background:var(--tB)} .tC{background:var(--tC)}
+@media (prefers-reduced-motion: no-preference){
+  .cell.pop{animation:pop .35s ease both}
+  @keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.num{border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center}
+.num b{display:block;font-size:1.2rem}
+.num small{color:var(--muted)}
+.note{border-left:4px solid var(--ai);background:var(--ai-bg);padding:6px 10px;border-radius:0 8px 8px 0;margin-top:8px}
+.why,.err{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad);border-radius:8px;padding:6px 10px;margin-top:8px}
+.linkbtn{background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0;font-weight:700}
+tr.champ td{background:var(--ok-bg)}
+tr.inv td{color:var(--muted)}
+.approve{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.go{background:var(--human-bg);color:var(--human);border:2px solid var(--human);font-weight:700;padding:10px 18px;border-radius:8px;cursor:pointer;min-height:44px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+li{margin:.2em 0}
+</style>
+</head>
+<body>
+<div class="banner" role="note">数字都是假的，只为看效果。这是一个假的成品页面：没有后端，没有 AWS，没有调用模型。</div>
+<main>
+<header>
+  <h1>GridArena 效果演示</h1>
+  <p><strong>一句话：AI agent 写 GPU 排队规则，你的代码给它们打分，最后由你点头。</strong></p>
+  <p>每一步都挂一个牌子，告诉你是谁在干活：
+    <span class="badge b-ai">AI agent</span>
+    <span class="badge b-code">普通代码</span>
+    <span class="badge b-human">人</span></p>
+</header>
+
+<section aria-labelledby="h-in">
+  <h2 id="h-in">1. 放进去什么</h2>
+  <div class="cards3">
+    <div class="card">
+      <h3>一个 GPU 集群</h3>
+      <p>6 台机器，每台 8 块 GPU，一共 48 块。</p>
+      <p>3 个租户（用 GPU 的团队），各有配额：</p>
+      <p><span class="sw tA"></span> A：24 块　<span class="sw tB"></span> B：16 块　<span class="sw tC"></span> C：12 块</p>
+    </div>
+    <div class="card">
+      <h3>一队等着的任务（12 个）</h3>
+      <div class="scroll" tabindex="0">
+        <table>
+          <thead><tr><th>任务</th><th>租户</th><th>要几块 GPU</th><th>要跑多久</th></tr></thead>
+          <tbody>
+            <tr><td>J1</td><td>A</td><td>16</td><td>6 小时</td></tr>
+            <tr><td>J2</td><td>A</td><td>8</td><td>4 小时</td></tr>
+            <tr><td>J3</td><td>B</td><td>8</td><td>2 小时</td></tr>
+            <tr><td>J4</td><td>C</td><td>1</td><td>20 分钟</td></tr>
+            <tr><td>J5</td><td>A</td><td>4</td><td>3 小时</td></tr>
+            <tr><td>J6</td><td>B</td><td>2</td><td>40 分钟</td></tr>
+            <tr><td>J7</td><td>C</td><td>1</td><td>15 分钟</td></tr>
+            <tr><td>J8</td><td>B</td><td>2</td><td>50 分钟</td></tr>
+            <tr><td>J9</td><td>C</td><td>2</td><td>30 分钟</td></tr>
+            <tr><td>J10</td><td>C</td><td>4</td><td>1 小时</td></tr>
+            <tr><td>J11</td><td>B</td><td>1</td><td>10 分钟</td></tr>
+            <tr><td>J12</td><td>A</td><td>2</td><td>45 分钟</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">其中 7 个是小任务（不到 4 块 GPU）。</p>
+    </div>
+    <div class="card">
+      <h3>3 个目标</h3>
+      <ol>
+        <li>GPU 利用率越高越好。</li>
+        <li>p99 排队等待少于 30 分钟。意思是：最慢的那 1% 任务，也不能等超过 30 分钟。</li>
+        <li>没有租户超过配额。</li>
+      </ol>
+      <p class="muted">要找的东西：一条排队规则。它决定哪个任务先上、放到哪台机器。</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-run">
+  <h2 id="h-run">2. 看它跑一次搜索</h2>
+  <p id="err" class="err" hidden></p>
+
+  <div id="app" hidden>
+    <div class="bar">
+      <button type="button" class="ctl primary" id="btnNext">下一步</button>
+      <button type="button" class="ctl" id="btnAuto">自动播放</button>
+      <button type="button" class="ctl" id="btnReset">重来</button>
+      <strong id="stepNo"></strong>
+      <span class="muted" id="autoNote" hidden>你的系统设了「减少动画」，所以自动播放关了。</span>
+    </div>
+
+    <div class="flow" aria-label="一圈的顺序">
+      <span class="node" data-node="you"><b>你</b><span class="badge b-human">人</span> 交任务</span><span class="arrow">→</span>
+      <span class="node" data-node="planner"><b>Planner</b><span class="badge b-ai">AI agent</span> 出主意</span><span class="arrow">→</span>
+      <span class="node" data-node="coder"><b>Coder ×4</b><span class="badge b-ai">AI agent</span> 写代码</span><span class="arrow">→</span>
+      <span class="node" data-node="judge"><b>Judge</b><span class="badge b-code">普通代码</span> 模拟器 + 硬规则</span><span class="arrow">→</span>
+      <span class="node" data-node="critic"><b>Critic</b><span class="badge b-ai">AI agent</span> 点评</span><span class="arrow">↺ 回到 Planner，再来一代 →</span>
+      <span class="node" data-node="approve"><b>你</b><span class="badge b-human">人</span> 批准冠军</span>
+    </div>
+
+    <div class="cols">
+      <div class="card a-event" id="event" aria-live="polite"></div>
+      <div class="a-right">
+        <div class="card">
+          <h3>候选策略（点一个看细节）</h3>
+          <div id="cands"></div>
+        </div>
+        <div class="card" id="detail"></div>
+      </div>
+      <div class="card a-time">
+        <h3>已经发生的事</h3>
+        <ol class="timeline" id="timeline"></ol>
+      </div>
+    </div>
+
+    <div class="card" data-node="gateway" style="margin-top:12px">
+      <h3>谁能用哪个工具 <span class="badge b-code">普通代码</span></h3>
+      <p class="muted">这是 Gateway 上的规则。没写「允许」的，一律拒绝。</p>
+      <div class="scroll" tabindex="0">
+        <table>
+          <thead><tr><th>角色</th><th>能用的工具</th><th>不能做</th></tr></thead>
+          <tbody>
+            <tr><td>Planner <span class="badge b-ai">AI agent</span></td><td class="wrap"><code>get_scenario</code> <code>get_leaderboard</code> <code>memory_search</code> <code>memory_write</code></td><td>交代码</td></tr>
+            <tr><td>Coder ×4 <span class="badge b-ai">AI agent</span></td><td class="wrap"><code>submit_policy</code> <code>smoke_sim</code></td><td>写记忆</td></tr>
+            <tr><td>Critic <span class="badge b-ai">AI agent</span></td><td class="wrap"><code>get_results</code> <code>query_job_metrics</code>（只读）</td><td>交代码、写记忆</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3>排行榜</h3>
+      <p class="muted">硬规则不过 = 无效，不排名。其余按 GPU 利用率从高到低。FIFO、Best-Fit、FGD 是基线（现成的老规则）。</p>
+      <div class="scroll" tabindex="0">
+        <table>
+          <thead><tr><th>名次</th><th>策略</th><th>谁写的</th><th>利用率</th><th>p99 等待</th><th>公平</th><th>硬规则</th><th>p99 少于 30 分钟</th></tr></thead>
+          <tbody id="board"></tbody>
+        </table>
+      </div>
+      <div class="approve">
+        <button type="button" class="go" id="btnApprove">批准为冠军</button>
+        <span class="badge b-human">人</span>
+        <span id="approveMsg"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="fallback">
+    <p class="muted">下面是整个过程的静态版。脚本能跑时，它会被上面的可点版本换掉。</p>
+    <ol>
+      <li><span class="badge b-human">人</span> 你：交任务，点开始。搜索 2 代，每代 4 个候选。</li>
+      <li><span class="badge b-ai">AI agent</span> Planner：用大白话出 4 个主意。大任务先排；紧凑装箱 + 小任务老化；只排大任务；租户轮流。</li>
+      <li><span class="badge b-ai">AI agent</span> 4 个 Coder：每人把 1 个主意写成 <code>schedule(state) -&gt; placements</code> 代码，交上去。</li>
+      <li><span class="badge b-code">普通代码</span> Judge：在模拟器里跑 4 个策略。G1-C 看上去最高：利用率 92%，p99 只等 12 分钟。</li>
+      <li><span class="badge b-code">普通代码</span> 硬规则检查：G1-C 丢了 7 个小任务。它是「无效」，不是高分。</li>
+      <li><span class="badge b-ai">AI agent</span> Critic：每个候选写一句话，说为什么赢或输，下一步怎么改。</li>
+      <li><span class="badge b-code">普通代码</span> Gateway 规则：Critic 想调用 <code>submit_policy</code>，被拒绝。Critic 只读。只有 Coder 能交代码，只有 Planner 能写记忆。</li>
+      <li><span class="badge b-ai">AI agent</span> Planner：把经验写进记忆，出第 2 代的 4 个主意。</li>
+      <li><span class="badge b-ai">AI agent</span> 4 个 Coder：在上一代的代码上改。G2-A 在 G1-B 上加了「回填」。</li>
+      <li><span class="badge b-code">普通代码</span> Judge + 硬规则检查：第 2 代 4 个都过。G2-A：利用率 84%，p99 等 24 分钟。</li>
+      <li><span class="badge b-ai">AI agent</span> Critic：G2-A 赢了，三个基线都比它差。Critic 只能提名。</li>
+      <li><span class="badge b-human">人</span> 你：看排行榜。你点「批准为冠军」，G2-A 才是冠军。</li>
+    </ol>
+    <h3>最后的排行榜</h3>
+    <div class="scroll" tabindex="0">
+      <table>
+        <thead><tr><th>名次</th><th>策略</th><th>谁写的</th><th>利用率</th><th>p99 等待</th><th>公平</th><th>硬规则</th><th>p99 少于 30 分钟</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>G2-A 紧凑装箱 + 老化 + 回填（等人批准）</td><td>Coder（AI agent）</td><td>84%</td><td>24 分钟</td><td>0.88</td><td>过</td><td>达标</td></tr>
+          <tr><td>2</td><td>G2-B 租户轮流 + 紧凑装箱</td><td>Coder（AI agent）</td><td>80%</td><td>28 分钟</td><td>0.94</td><td>过</td><td>达标</td></tr>
+          <tr><td>3</td><td>G2-C 大任务先排 + 老化</td><td>Coder（AI agent）</td><td>79%</td><td>31 分钟</td><td>0.78</td><td>过</td><td>没达标</td></tr>
+          <tr><td>4</td><td>FGD 少留碎片</td><td>基线（普通代码）</td><td>78%</td><td>36 分钟</td><td>0.82</td><td>过</td><td>没达标</td></tr>
+          <tr><td>5</td><td>G1-B 紧凑装箱 + 小任务老化</td><td>Coder（AI agent）</td><td>77%</td><td>33 分钟</td><td>0.84</td><td>过</td><td>没达标</td></tr>
+          <tr><td>6</td><td>G1-A 大任务先排</td><td>Coder（AI agent）</td><td>76%</td><td>52 分钟</td><td>0.69</td><td>过</td><td>没达标</td></tr>
+          <tr><td>7</td><td>G2-D 每个租户分几台机器</td><td>Coder（AI agent）</td><td>75%</td><td>35 分钟</td><td>0.83</td><td>过</td><td>没达标</td></tr>
+          <tr><td>8</td><td>Best-Fit 最紧的空位</td><td>基线（普通代码）</td><td>72%</td><td>48 分钟</td><td>0.78</td><td>过</td><td>没达标</td></tr>
+          <tr><td>9</td><td>G1-D 租户轮流</td><td>Coder（AI agent）</td><td>68%</td><td>41 分钟</td><td>0.93</td><td>过</td><td>没达标</td></tr>
+          <tr><td>10</td><td>FIFO 先来先排</td><td>基线（普通代码）</td><td>61%</td><td>74 分钟</td><td>0.71</td><td>过</td><td>没达标</td></tr>
+          <tr><td>—</td><td>G1-C 只排大任务</td><td>Coder（AI agent）</td><td><s>92%</s></td><td><s>12 分钟</s></td><td><s>0.76</s></td><td>无效</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-more">
+  <h2 id="h-more">3. 想多看一点</h2>
+  <details>
+    <summary>为什么这是 AI agent 项目，不是一句 prompt</summary>
+    <ol>
+      <li><strong>代码是 agent 写的。</strong>Coder 自己调用工具，把排队规则写成代码交上去。</li>
+      <li><strong>它们看着分数一圈圈改。</strong>出主意、写、打分、点评、再来。一次聊天没有这个圈。</li>
+      <li><strong>三个角色，权限不同。</strong>Planner 能写记忆，Coder 能交代码，Critic 只读。规则在 Gateway 上，不在提示词里。</li>
+      <li><strong>AI 写的代码不可信。</strong>所以关在沙箱（MicroVM）里跑，超时就杀掉。</li>
+      <li><strong>裁判是普通代码。</strong>输入一样，分数就一样。AI 不给自己打分，所以分数能信。</li>
+      <li><strong>agent 自己也要考试。</strong>40 道题：Coder 有没有只用允许的工具，Critic 说的数和结果对不对。不及格，改动不让上线。</li>
+    </ol>
+  </details>
+  <details>
+    <summary>4 条硬规则</summary>
+    <ol>
+      <li>一块 GPU 不能同时给两个任务。</li>
+      <li>要多块 GPU 的任务，要么全给，要么不给。</li>
+      <li>租户不能超过配额。</li>
+      <li>没有任务等过上限。丢掉任务就算违反这条。</li>
+    </ol>
+    <p>违反任何一条，分数就是「无效」。无效不是 0 分，是不算分。</p>
+  </details>
+  <details>
+    <summary>真的做出来有哪几页</summary>
+    <div class="scroll" tabindex="0">
+      <table>
+        <thead><tr><th>页面</th><th>干什么</th><th>这个 demo 里对应</th></tr></thead>
+        <tbody>
+          <tr><td>Scenarios</td><td>上传集群、任务、目标</td><td>第 1 部分</td></tr>
+          <tr><td>Run</td><td>看每一代的候选、分数、硬规则牌子</td><td>候选策略卡片</td></tr>
+          <tr><td>Leaderboard</td><td>排名，和基线比</td><td>排行榜</td></tr>
+          <tr><td>Candidate</td><td>代码改了哪几行、Critic 的话</td><td>点开一个候选</td></tr>
+          <tr><td>Approvals</td><td>等你批准的冠军</td><td>「批准为冠军」按钮</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <details>
+    <summary>这个 demo 和真东西差在哪</summary>
+    <ul>
+      <li>这里的数字是编的。真东西用公开的阿里巴巴 GPU 任务记录：<a href="https://github.com/alibaba/clusterdata" target="_blank" rel="noopener noreferrer">Alibaba Cluster Trace Program</a>。</li>
+      <li>这里跑 2 代，每代 4 个。真东西最多 5 代，每代 4 到 6 个。</li>
+      <li>这里不用登录。真东西要登录才能用。</li>
+      <li>这里不花钱。真东西每次搜索有花费上限，到了就停。</li>
+    </ul>
+  </details>
+  <details>
+    <summary>词表</summary>
+    <ul>
+      <li><strong>利用率</strong>：GPU 有多少时间在干活。</li>
+      <li><strong>p99 等待</strong>：最慢的那 1% 任务等了多久。</li>
+      <li><strong>公平</strong>：Jain 指数。1 表示每个租户拿到的一样多。</li>
+      <li><strong>老化</strong>：等得越久，排得越前。</li>
+      <li><strong>回填</strong>：大任务在等空位时，让短的小任务先用空位。</li>
+      <li><strong>基线</strong>：现成的老规则，用来比。FIFO 先来先排。Best-Fit 塞最紧的空位。FGD 挑碎片增加最少的机器。</li>
+      <li><strong>MicroVM</strong>：一台用完就扔的小虚拟机，当沙箱用。</li>
+      <li><strong>Gateway</strong>：agent 用工具都要过的一道门，权限规则在这里查。</li>
+    </ul>
+  </details>
+</section>
+</main>
+
+<script>
+(function () {
+  var timer = null;
+  function fail(e) {
+    if (timer) { clearInterval(timer); timer = null; }
+    var a = document.getElementById('app'), f = document.getElementById('fallback'), x = document.getElementById('err');
+    if (a) a.hidden = true;
+    if (f) f.hidden = false;
+    if (x) { x.hidden = false; x.textContent = '脚本出错了（' + (e && e.message ? e.message : e) + '）。下面是不用脚本的完整版。'; }
+  }
+  try {
+    var NOMINEE = 'G2-A';
+    var BASE = ['FIFO', 'Best-Fit', 'FGD'];
+    var GEN = [[], ['G1-A', 'G1-B', 'G1-C', 'G1-D'], ['G2-A', 'G2-B', 'G2-C', 'G2-D']];
+    var KIND = { ai: ['AI agent', 'b-ai'], code: ['普通代码', 'b-code'], human: ['人', 'b-human'] };
+    var AGE = ['def score(j):', '    boost = 2.0 if j.gpus <= 2 else 1.0   # 小任务涨得快', '    return j.wait_min * boost', ''];
+
+    // 每个候选的数字只写在这里一次。
+    var C = {
+      'FIFO': { id: 'FIFO', gen: 0, name: '先来先排', by: '基线，现成的老规则', parent: '', idea: '谁先来，谁先排。',
+        code: ['def schedule(state):', '    for job in state.queue:            # 按到达顺序', '        node = first_fit(state.nodes, job.gpus)', '        if node:', '            state.place(job, node)', '    return state.placements'],
+        hl: [], grid: ['AAAA..BB', 'AA..AA..', 'BB.AAAA.', 'AA...C.B', 'BBB.AA..', 'AA.CC...'],
+        util: 61, p99: 74, fair: 0.71, valid: true, why: '', note: '' },
+      'Best-Fit': { id: 'Best-Fit', gen: 0, name: '最紧的空位', by: '基线，现成的老规则', parent: '', idea: '把任务塞进刚好装得下的机器。',
+        code: ['def schedule(state):', '    for job in state.queue:', '        node = best_fit(state.nodes, job.gpus)   # 剩余空位最少的机器', '        if node:', '            state.place(job, node)', '    return state.placements'],
+        hl: [], grid: ['AAAAAAAA', 'AAAAAABB', 'BBBBAAAA', 'BBBBCC..', 'AACCC...', '........'],
+        util: 72, p99: 48, fair: 0.78, valid: true, why: '', note: '' },
+      'FGD': { id: 'FGD', gen: 0, name: '少留碎片', by: '基线，现成的老规则', parent: '', idea: '挑放进去后碎片增加最少的机器。',
+        code: ['def schedule(state):', '    for job in state.queue:', '        fits = [n for n in state.nodes if n.free >= job.gpus]', '        if fits:', '            node = min(fits, key=lambda n: frag_delta(n, job))', '            state.place(job, node)', '    return state.placements'],
+        hl: [], grid: ['AAAAAAAA', 'AAAAAAAA', 'BBBBBBBB', 'AAAABBB.', 'CCCCCC..', '........'],
+        util: 78, p99: 36, fair: 0.82, valid: true, why: '', note: '' },
+      'G1-A': { id: 'G1-A', gen: 1, name: '大任务先排', by: 'Coder 写的', parent: '', idea: '先排要 GPU 最多的任务，把机器填满。',
+        code: ['def schedule(state):', '    # 要 GPU 最多的排最前', '    for job in sorted(state.queue, key=lambda j: -j.gpus):', '        node = first_fit(state.nodes, job.gpus)', '        if node:', '            state.place(job, node)', '    return state.placements'],
+        hl: [2], grid: ['AAAAAAAA', 'AAAAAAAA', 'AAAAAAA.', 'BBBBBB..', 'BBB.CC..', 'CC......'],
+        util: 76, p99: 52, fair: 0.69, valid: true, why: '',
+        note: '输。大任务先占满机器，小任务排不上，p99 等了 52 分钟。下一步：给等久的任务加分。' },
+      'G1-B': { id: 'G1-B', gen: 1, name: '紧凑装箱 + 小任务老化', by: 'Coder 写的', parent: '', idea: '塞进最紧的空位。小任务等得越久，排得越前。',
+        code: AGE.concat(['def schedule(state):', '    for job in sorted(state.queue, key=score, reverse=True):', '        node = best_fit(state.nodes, job.gpus)', '        if not node:', '            break              # 排头放不下就停，不让后面插队', '        state.place(job, node)', '    return state.placements']),
+        hl: [1, 2], grid: ['AAAAAAAA', 'AAAAAAAB', 'BBBBBBBB', 'AAAABBBC', 'CCCCC...', '........'],
+        util: 77, p99: 33, fair: 0.84, valid: true, why: '',
+        note: '这一代最好：p99 降到 33 分钟。但排头在等时空位闲着，利用率 77%，没赢 FGD 的 78%。下一步：用短的小任务回填。' },
+      'G1-C': { id: 'G1-C', gen: 1, name: '只排大任务', by: 'Coder 写的', parent: '', idea: '只排能把机器填满的任务，利用率最高。',
+        code: ['def schedule(state):', '    # 只留要 4 块 GPU 以上的任务', '    big = [j for j in state.queue if j.gpus >= 4]', '    for job in sorted(big, key=lambda j: -j.gpus):', '        node = best_fit(state.nodes, job.gpus)', '        if node:', '            state.place(job, node)', '    return state.placements'],
+        hl: [2], grid: ['AAAAAAAA', 'AAAAAAAA', 'AAAAAAAA', 'BBBBBBBB', 'BBBBBBBB', 'CCCC....'],
+        util: 92, p99: 12, fair: 0.76, valid: false,
+        why: '无效。它丢了 7 个小任务（不到 4 块 GPU），它们永远排不上。违反硬规则：没有任务等过上限。92% 不算数。',
+        note: '无效，不算分。它丢了 7 个小任务，所以 92% 是假的。下一步：不许丢任务。' },
+      'G1-D': { id: 'G1-D', gen: 1, name: '租户轮流', by: 'Coder 写的', parent: '', idea: '3 个租户轮流出任务，谁也不多占。',
+        code: ['def schedule(state):', '    # A、B、C 轮流，每次出一个任务', '    for job in round_robin(state.queue, by="tenant"):', '        node = first_fit(state.nodes, job.gpus)', '        if node:', '            state.place(job, node)', '    return state.placements'],
+        hl: [2], grid: ['AAAABB.C', 'AAA.BBCC', 'AAAA.BB.', 'CC.AA.BB', 'CCC.AA..', 'BB......'],
+        util: 68, p99: 41, fair: 0.93, valid: true, why: '',
+        note: '输。这一代最公平（0.93），但空位太散，利用率只有 68%。下一步：轮流出任务，放的时候挑最紧的空位。' },
+      'G2-A': { id: 'G2-A', gen: 2, name: '紧凑装箱 + 老化 + 回填', by: 'Coder 写的', parent: 'G1-B', idea: '在 G1-B 上加一步：排头在等时，让短的小任务先填空位。',
+        code: AGE.concat(['def schedule(state):', '    for job in sorted(state.queue, key=score, reverse=True):', '        node = best_fit(state.nodes, job.gpus)', '        if not node:', '            break', '        state.place(job, node)', '    # 新加：排头在等时，短的小任务先填空位', '    for job in state.queue:            # 还没排上的', '        if job.gpus <= 2 and job.est_min <= 30:', '            node = best_fit(state.nodes, job.gpus)', '            if node:', '                state.place(job, node)', '    return state.placements']),
+        hl: [10, 11, 12, 13, 14, 15], grid: ['AAAAAAAA', 'AAAAAAAA', 'AAAABBBB', 'BBBBBBBB', 'CCCCCCCC', '........'],
+        util: 84, p99: 24, fair: 0.88, valid: true, why: '',
+        note: '赢。回填用掉了空位。利用率 84%，p99 24 分钟，三个基线都比它差。建议提名冠军。' },
+      'G2-B': { id: 'G2-B', gen: 2, name: '租户轮流 + 紧凑装箱', by: 'Coder 写的', parent: 'G1-D', idea: '在 G1-D 上改：还是轮流出任务，但放的时候挑最紧的空位。',
+        code: ['def schedule(state):', '    for job in round_robin(state.queue, by="tenant"):', '        node = best_fit(state.nodes, job.gpus)   # 改：first_fit 换成 best_fit', '        if node:', '            state.place(job, node)', '    return state.placements'],
+        hl: [2], grid: ['AAAAAAAA', 'AAAAAAAB', 'BBBBBBBB', 'AABBBCCC', 'CCCCCC..', '........'],
+        util: 80, p99: 28, fair: 0.94, valid: true, why: '',
+        note: '第二。最公平（0.94），p99 28 分钟也达标。利用率 80%，比 G2-A 低 4 个点。' },
+      'G2-C': { id: 'G2-C', gen: 2, name: '大任务先排 + 老化', by: 'Coder 写的', parent: 'G1-A', idea: '在 G1-A 上改：大任务还是优先，但等久了的任务会加分。',
+        code: ['def score(j):', '    return j.gpus + j.wait_min / 10    # 改：等 10 分钟 = 多 1 块 GPU 的分', '', 'def schedule(state):', '    for job in sorted(state.queue, key=score, reverse=True):', '        node = first_fit(state.nodes, job.gpus)', '        if node:', '            state.place(job, node)', '    return state.placements'],
+        hl: [0, 1], grid: ['AAAAAAAA', 'AAAAAAAA', 'AAAAAABB', 'BBBBBBBB', 'CCCCCC..', '........'],
+        util: 79, p99: 31, fair: 0.78, valid: true, why: '',
+        note: '输。p99 31 分钟，比目标多 1 分钟。大任务还是会挡路。' },
+      'G2-D': { id: 'G2-D', gen: 2, name: '每个租户分几台机器', by: 'Coder 写的', parent: '', idea: '新主意：每个租户有自己的几台机器，各装各的。',
+        code: ['def schedule(state):', '    for job in state.queue:', '        mine = state.nodes_of(job.tenant)    # 只看自己那几台', '        node = best_fit(mine, job.gpus)', '        if node:', '            state.place(job, node)', '    return state.placements'],
+        hl: [2, 3], grid: ['AAAAAAAA', 'AAAAAAAA', 'AAA.....', 'BBBBBBBB', 'BBB.....', 'CCCCCC..'],
+        util: 75, p99: 35, fair: 0.83, valid: true, why: '',
+        note: '输。一个租户的空位，别的租户用不了。利用率 75%，低于 FGD 的 78%。' }
+    };
+
+    // 每一步是一个固定的对象。ideas/code/scored/checked/notes 表示「到第几代为止已经有了」。
+    var STEPS = [
+      { gen: 0, who: '你', kind: 'human', node: 'you', title: '交任务，点开始',
+        text: '你给出集群、排队的任务和 3 个目标。然后开一次搜索：2 代，每代 4 个候选。',
+        tools: ['POST /runs'], denied: '', ideas: 0, code: 0, scored: 0, checked: 0, notes: 0, wait: 0, focus: '' },
+      { gen: 1, who: 'Planner', kind: 'ai', node: 'planner', title: '出 4 个主意',
+        text: 'Planner 看了场景和排行榜，又查了记忆。它用大白话写出 4 个排队的主意。它不写代码。',
+        tools: ['get_scenario', 'get_leaderboard', 'memory_search'], denied: '', ideas: 1, code: 0, scored: 0, checked: 0, notes: 0, wait: 0, focus: '' },
+      { gen: 1, who: '4 个 Coder', kind: 'ai', node: 'coder', title: '每人把 1 个主意写成代码',
+        text: '4 个 Coder 同时干活。每人写一个 schedule(state) -> placements 函数，先跑一次小测试，再交上去。代码只许用 math、heapq 和策略 SDK，不许读写文件。',
+        tools: ['smoke_sim', 'submit_policy'], denied: '', ideas: 1, code: 1, scored: 0, checked: 0, notes: 0, wait: 0, focus: 'G1-B' },
+      { gen: 1, who: 'Judge', kind: 'code', node: 'judge', title: '在模拟器里跑 4 个策略',
+        text: 'Judge 是你写的普通代码，不是 AI。每个策略关在一台 MicroVM（小沙箱）里跑，最多 120 秒。输入一样，分数就一样。G1-C 看上去最高：利用率 92%，p99 只等 12 分钟。',
+        tools: [], denied: '', ideas: 1, code: 1, scored: 1, checked: 0, notes: 0, wait: 0, focus: 'G1-C' },
+      { gen: 1, who: '硬规则检查', kind: 'code', node: 'judge', title: '抓到 G1-C 作弊',
+        text: 'G1-C 把 7 个小任务丢了，它们永远排不上。这违反硬规则「没有任务等过上限」。所以它是「无效」，不是高分。',
+        tools: [], denied: '', ideas: 1, code: 1, scored: 1, checked: 1, notes: 0, wait: 0, focus: 'G1-C' },
+      { gen: 1, who: 'Critic', kind: 'ai', node: 'critic', title: '说每个为什么赢、为什么输',
+        text: 'Critic 只读分数和违规记录。每个候选写一句话，再说下一步怎么改。点候选能看到它的话。',
+        tools: ['get_results', 'query_job_metrics'], denied: '', ideas: 1, code: 1, scored: 1, checked: 1, notes: 1, wait: 0, focus: 'G1-B' },
+      { gen: 1, who: 'Gateway 规则', kind: 'code', node: 'gateway', title: '拒绝 Critic 交代码',
+        text: 'Critic 想自己交一版改好的代码。Gateway 上的规则不让：Critic 只读。只有 Coder 能交代码，只有 Planner 能写记忆。规则在模型外面，AI 说什么都没用。',
+        tools: [], denied: 'submit_policy', ideas: 1, code: 1, scored: 1, checked: 1, notes: 1, wait: 0, focus: '' },
+      { gen: 2, who: 'Planner', kind: 'ai', node: 'planner', title: '记下经验，出第 2 代主意',
+        text: 'Planner 读了 Critic 的话。它把「老化有用，丢任务无效」写进记忆。然后出 4 个新主意：3 个改上一代的，1 个全新的。',
+        tools: ['get_leaderboard', 'memory_write'], denied: '', ideas: 2, code: 1, scored: 1, checked: 1, notes: 1, wait: 0, focus: '' },
+      { gen: 2, who: '4 个 Coder', kind: 'ai', node: 'coder', title: '写第 2 代代码',
+        text: 'Coder 在上一代的代码上改。比如 G2-A 在 G1-B 上加了「回填」。黄色的行是新加的。',
+        tools: ['smoke_sim', 'submit_policy'], denied: '', ideas: 2, code: 2, scored: 1, checked: 1, notes: 1, wait: 0, focus: 'G2-A' },
+      { gen: 2, who: 'Judge + 硬规则检查', kind: 'code', node: 'judge', title: '跑第 2 代，再查硬规则',
+        text: '还是那个模拟器，还是那 4 条硬规则。这次 4 个都过了。G2-A：利用率 84%，p99 等 24 分钟。',
+        tools: [], denied: '', ideas: 2, code: 2, scored: 2, checked: 2, notes: 1, wait: 0, focus: 'G2-A' },
+      { gen: 2, who: 'Critic', kind: 'ai', node: 'critic', title: '点评第 2 代，提名 G2-A',
+        text: 'Critic 说 G2-A 赢了：FIFO、Best-Fit、FGD 三个基线都比它差。Critic 只能提名，不能定冠军。',
+        tools: ['get_results', 'query_job_metrics'], denied: '', ideas: 2, code: 2, scored: 2, checked: 2, notes: 2, wait: 0, focus: 'G2-A' },
+      { gen: 0, who: '你', kind: 'human', node: 'approve', title: '看排行榜，决定批不批',
+        text: '流程自己停住，等你。你不点「批准为冠军」，就没有冠军。',
+        tools: ['POST /runs/{id}/approve'], denied: '', ideas: 2, code: 2, scored: 2, checked: 2, notes: 2, wait: 1, focus: 'G2-A' }
+    ];
+
+    var i = 0, sel = '', champion = false, lastGrid = '';
+    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function badge(kind) { return '<span class="badge ' + KIND[kind][1] + '">' + KIND[kind][0] + '</span>'; }
+
+    function render() {
+      var s = STEPS[i], last = STEPS.length - 1, h, k, g, r, c, st, ch, line;
+      function scored(x) { return x.gen === 0 || s.scored >= x.gen; }
+      function checked(x) { return x.gen === 0 || s.checked >= x.gen; }
+      function coded(x) { return x.gen === 0 || s.code >= x.gen; }
+      function dead(x) { return checked(x) && !x.valid; }
+
+      // 控制条
+      $('stepNo').textContent = '第 ' + (i + 1) + ' / ' + STEPS.length + ' 步';
+      $('btnNext').disabled = i >= last;
+      $('btnAuto').disabled = calm || i >= last;
+      $('btnAuto').textContent = timer ? '暂停' : '自动播放';
+
+      // 这一步发生了什么
+      h = '<p>' + badge(s.kind) + ' <strong>' + esc(s.who) + '</strong>' + (s.gen ? ' · 第 ' + s.gen + ' 代' : '') + '</p>' +
+          '<h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p>';
+      if (s.tools.length) {
+        h += '<p>调用：';
+        for (k = 0; k < s.tools.length; k++) h += '<code>' + esc(s.tools[k]) + '</code> ';
+        h += '</p>';
+      }
+      if (s.denied) h += '<p class="deny">Critic → ' + esc(s.denied) + '：拒绝</p>';
+      $('event').innerHTML = h;
+
+      // 流程图上亮哪一格
+      var nodes = document.querySelectorAll('[data-node]');
+      for (k = 0; k < nodes.length; k++) {
+        if (nodes[k].getAttribute('data-node') === s.node) nodes[k].classList.add('on');
+        else nodes[k].classList.remove('on');
+      }
+
+      // 已经发生的事
+      h = '';
+      for (k = 0; k <= i; k++) {
+        h += '<li' + (k === i ? ' class="now"' : '') + '>' + (k + 1) + '. ' + badge(STEPS[k].kind) + ' ' +
+             esc(STEPS[k].who) + '：' + esc(STEPS[k].title) + '</li>';
+      }
+      $('timeline').innerHTML = h;
+
+      // 候选卡片
+      h = '';
+      for (g = 1; g <= 2; g++) {
+        if (s.ideas < g) continue;
+        h += '<h4>第 ' + g + ' 代</h4><div class="gen">';
+        for (k = 0; k < GEN[g].length; k++) {
+          c = C[GEN[g][k]];
+          if (!coded(c)) st = '等 Coder 写代码';
+          else if (!scored(c)) st = '代码写好了，等打分';
+          else if (dead(c)) st = '无效，不算分';
+          else st = '利用率 ' + c.util + '% · p99 ' + c.p99 + ' 分钟' + (checked(c) ? '' : ' · 硬规则待查');
+          h += '<button type="button" class="cand' + (sel === c.id ? ' sel' : '') + (dead(c) ? ' bad' : '') +
+               '" data-sel="' + c.id + '" aria-pressed="' + (sel === c.id) + '">' +
+               '<span class="id">' + c.id + '</span><span>' + esc(c.name) + '</span><span class="st">' + esc(st) + '</span></button>';
+        }
+        h += '</div>';
+      }
+      $('cands').innerHTML = h || '<p class="muted">还没有候选。点「下一步」。</p>';
+
+      // 选中的候选：代码、格子、分数
+      c = sel ? C[sel] : null;
+      if (!c || c.gen > s.ideas) {
+        lastGrid = '';
+        h = '<h3>细节</h3><p class="muted">点一个候选，或排行榜里的名字，看它的代码、格子和分数。</p>';
+      } else {
+        var on = scored(c), d = dead(c), key = sel + (on ? '+' : '-'), pop = key !== lastGrid, used = 0, cells = '';
+        lastGrid = key;
+        for (r = 0; r < 6; r++) {
+          cells += '<span class="lab">机器 ' + (r + 1) + '</span>';
+          for (k = 0; k < 8; k++) {
+            ch = on ? c.grid[r].charAt(k) : '.';
+            if (ch !== '.') used++;
+            cells += '<span class="cell ' + (ch === '.' ? 'idle' : 't' + ch) + (pop && ch !== '.' ? ' pop' : '') +
+                     '" style="animation-delay:' + ((r * 8 + k) * 12) + 'ms">' + (ch === '.' ? '·' : ch) + '</span>';
+          }
+        }
+        h = '<h3>' + c.id + ' · ' + esc(c.name) + '</h3><p>' + badge(c.gen ? 'ai' : 'code') + ' ' + esc(c.by) +
+            (c.parent ? ' · 改自 ' + c.parent : '') + '</p><p>主意：' + esc(c.idea) + '</p><div class="dgrid"><div>';
+        if (coded(c)) {
+          h += '<p class="muted">策略代码。黄色 = 重点看的行。</p><pre>';
+          for (k = 0; k < c.code.length; k++) {
+            line = esc(c.code[k]);
+            h += (c.hl.indexOf(k) >= 0 ? '<mark>' + line + '</mark>' : line) + '\n';
+          }
+          h += '</pre>';
+        } else {
+          h += '<p class="muted">Coder 还没写代码。</p>';
+        }
+        h += '</div><div><p class="muted">' + badge('code') + ' ' +
+             (on ? '模拟器里某一刻的样子。占了 ' + used + ' / 48 块 GPU。A、B、C 是租户。' : '还没跑模拟器，格子是空的。') + '</p>' +
+             '<div class="gpu" role="img" aria-label="GPU 格子，占了 ' + used + ' / 48 块">' + cells + '</div><div class="nums">' +
+             '<div class="num"><b>' + (on ? (d ? '<s>' + c.util + '%</s>' : c.util + '%') : '—') + '</b><small>GPU 利用率</small></div>' +
+             '<div class="num"><b>' + (on ? (d ? '<s>' + c.p99 + '</s>' : c.p99) : '—') + '</b><small>p99 等待（分钟）</small></div>' +
+             '<div class="num"><b>' + (on ? (d ? '<s>' + c.fair.toFixed(2) + '</s>' : c.fair.toFixed(2)) : '—') + '</b><small>公平（1 最好）</small></div></div>';
+        if (on) {
+          h += checked(c) ? (c.valid ? '<span class="tag ok">硬规则：全过</span>' : '<span class="tag bad">无效</span>')
+                          : '<span class="tag wait">硬规则：待查</span>';
+        }
+        if (d) h += '<p class="why">' + esc(c.why) + '</p>';
+        if (c.gen > 0 && s.notes >= c.gen) h += '<p class="note">' + badge('ai') + ' Critic：' + esc(c.note) + '</p>';
+        h += '</div></div>';
+      }
+      $('detail').innerHTML = h;
+
+      // 排行榜：基线一直在，候选打完分才进来
+      var rows = BASE.slice(), rank = 0, tag;
+      for (g = 1; g <= 2; g++) if (s.scored >= g) rows = rows.concat(GEN[g]);
+      rows.sort(function (a, b) { return (dead(C[a]) ? 1 : 0) - (dead(C[b]) ? 1 : 0) || C[b].util - C[a].util; });
+      h = '';
+      for (k = 0; k < rows.length; k++) {
+        c = C[rows[k]];
+        d = dead(c);
+        tag = '';
+        if (c.id === NOMINEE && champion) tag = ' <span class="tag ok">冠军</span>';
+        else if (c.id === NOMINEE && s.wait) tag = ' <span class="tag wait">等你批准</span>';
+        h += '<tr class="' + (d ? 'inv' : '') + (c.id === NOMINEE && champion ? ' champ' : '') + '">' +
+             '<td>' + (d ? '—' : ++rank) + '</td>' +
+             '<td><button type="button" class="linkbtn" data-sel="' + c.id + '">' + c.id + '</button> ' + esc(c.name) + tag + '</td>' +
+             '<td>' + badge(c.gen ? 'ai' : 'code') + ' ' + (c.gen ? 'Coder' : '基线') + '</td>' +
+             '<td>' + (d ? '<s>' + c.util + '%</s>' : c.util + '%') + '</td>' +
+             '<td>' + (d ? '<s>' + c.p99 + ' 分钟</s>' : c.p99 + ' 分钟') + '</td>' +
+             '<td>' + (d ? '<s>' + c.fair.toFixed(2) + '</s>' : c.fair.toFixed(2)) + '</td>' +
+             '<td>' + (checked(c) ? (c.valid ? '<span class="tag ok">过</span>' : '<span class="tag bad">无效</span>') : '<span class="tag wait">待查</span>') + '</td>' +
+             '<td>' + (d ? '—' : (c.p99 < 30 ? '<span class="tag ok">达标</span>' : '没达标')) + '</td></tr>';
+      }
+      $('board').innerHTML = h;
+
+      // 人的按钮
+      $('btnApprove').disabled = !s.wait || champion;
+      $('approveMsg').textContent = champion ? NOMINEE + ' 现在是冠军。是你批准的，不是 AI 定的。'
+        : (s.wait ? '轮到你了。你点了才有冠军。' : '还不能点。搜索没跑完，现在没有冠军。');
+    }
+
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function go(n) { i = n; if (STEPS[i].focus) sel = STEPS[i].focus; render(); }
+    function safe(fn) { return function (ev) { try { fn(ev); } catch (e) { fail(e); } }; }
+
+    $('btnNext').addEventListener('click', safe(function () {
+      stop();
+      if (i < STEPS.length - 1) go(i + 1); else render();
+    }));
+    $('btnAuto').addEventListener('click', safe(function () {
+      if (timer) { stop(); render(); return; }
+      if (calm || i >= STEPS.length - 1) return;
+      timer = setInterval(safe(function () {
+        if (i < STEPS.length - 1) go(i + 1);
+        if (i >= STEPS.length - 1) { stop(); render(); }
+      }), 2600);
+      render();
+    }));
+    $('btnReset').addEventListener('click', safe(function () {
+      stop(); champion = false; sel = ''; lastGrid = ''; go(0);
+    }));
+    $('btnApprove').addEventListener('click', safe(function () {
+      if (STEPS[i].wait && !champion) { champion = true; render(); }
+    }));
+    document.addEventListener('click', safe(function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest('[data-sel]') : null;
+      if (!t) return;
+      var box = t.closest('#board') ? '#board' : '#cands';
+      stop();
+      sel = t.getAttribute('data-sel');
+      render();
+      var again = document.querySelector(box + ' [data-sel="' + sel + '"]');
+      if (again) again.focus();
+    }));
+
+    render();
+    if (calm) $('autoNote').hidden = false;
+    $('fallback').hidden = true;
+    $('app').hidden = false;
+  } catch (e) {
+    fail(e);
+  }
+})();
+</script>
+</body>
+</html>
